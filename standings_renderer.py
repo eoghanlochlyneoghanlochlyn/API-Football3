@@ -353,9 +353,9 @@ def _event_score(event: dict[str, Any]) -> str:
     return persian_digits(result)
 
 
-def _rtl_team_positions() -> tuple[int, int]:
-    """Return (home_x, away_x) for a Persian right-to-left match row."""
-    return WIDTH - 260, 260
+def _rtl_team_positions() -> tuple[int, int, int, int]:
+    """Return home-logo, away-logo, home-label and away-label x positions."""
+    return WIDTH - 260, 260, WIDTH - 315, 315
 
 
 def render_stage(
@@ -381,11 +381,11 @@ def render_stage(
             home, home_id, home_logo = _team_parts(event, "home")
             away, away_id, away_logo = _team_parts(event, "away")
             # Persian poster reading order: home team on the right, away team on the left.
-            home_x, away_x = _rtl_team_positions()
-            _paste_team_logo(image, home_logo, home_id, home_x, y + 50, 62)
-            _paste_team_logo(image, away_logo, away_id, away_x, y + 50, 62)
-            _draw(draw, (home_x + 55, y + 50), home[:28], 29, TEXT, True, "rm")
-            _draw(draw, (away_x + 55, y + 50), away[:28], 29, TEXT, True, "lm")
+            home_logo_x, away_logo_x, home_text_x, away_text_x = _rtl_team_positions()
+            _paste_team_logo(image, home_logo, home_id, home_logo_x, y + 50, 62)
+            _paste_team_logo(image, away_logo, away_id, away_logo_x, y + 50, 62)
+            _draw(draw, (home_text_x, y + 50), home[:28], 29, TEXT, True, "rm")
+            _draw(draw, (away_text_x, y + 50), away[:28], 29, TEXT, True, "lm")
             _draw(draw, (WIDTH // 2, y + 47), _event_score(event), 30, ACCENT, True)
             detail_parts = []
             if event.get("_leg_label"):
