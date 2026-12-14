@@ -480,9 +480,13 @@ def main() -> int:
                 stage_summaries = []
                 for stage in stage_list(season):
                     slug = stage.get("stage")
-                    if not slug:
+                    if not slug or skip_stage(stage, kind):
                         continue
                     events = fetch_stage_events(league, season, stage)
+                    events = enrich_knockout_events(league, stage, events)
+                    translated_stage = stage_fa(str(stage.get("stage_name") or slug))
+                    for event in events:
+                        event["_round_fa"] = stage_fa(str(stage.get("stage_name") or slug), str(event.get("round_label") or ""))
                     stage_summaries.append({
                         "stage": slug,
                         "stage_name": stage.get("stage_name"),
@@ -491,8 +495,9 @@ def main() -> int:
                     if events:
                         safe_stage = re.sub(r"[^A-Za-z0-9_-]+", "_", str(slug)).strip("_") or "stage"
                         output = ARTIFACTS / "posters" / f"{safe_stage}_{league.get('id')}.jpg"
-                        for poster in render_stage(label, str(season.get("name") or ""), str(stage.get("stage_name") or slug), events, output):
-                            send_photo(poster, f"🏆 {label} | {stage.get('stage_name') or slug}", TG_TOKEN, TG_CHAT)
+                        competition_fa_name = competition_fa(label)
+                        for poster in render_stage(competition_fa_name, persian_digits(season.get("name") or ""), translated_stage, events, output):
+                            send_photo(poster, f"🏆 {competition_fa_name} | {translated_stage} | نتایج مسابقات فصل {persian_digits(season.get('name') or '')}", TG_TOKEN, TG_CHAT)
                 entry["stage_results"] = stage_summaries
                 entry["stage_posters_sent"] = sum((stage["event_count"] + 9) // 10 for stage in stage_summaries if stage["event_count"] > 0)
         except Exception as exc:
