@@ -1,22 +1,26 @@
-name: Bzzoiro season tables test
+name: Bzzoiro season tables
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: bzzoiro-season-tables-test
+  group: bzzoiro-season-tables-production
   cancel-in-progress: false
 
 jobs:
-  test-and-send:
+  publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -29,23 +33,24 @@ jobs:
 
       - name: Validate Python syntax and regression tests
         run: |
-          python -m py_compile test_bzzoiro.py standings_renderer.py translations.py tests/test_standings_logic.py
+          python -m py_compile production.py state_store.py test_bzzoiro.py standings_renderer.py translations.py tests/test_standings_logic.py tests/test_scheduler.py
           python -m unittest discover -s tests -v
 
-      - name: Collect standings and knockout stages, then send posters to Telegram
+      - name: Publish completed and changed tables/results
         env:
           BZZOIRO_API_KEY: ${{ secrets.BZZOIRO_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          SEASON_START: "2025-07-01"
-          SEASON_END: "2026-07-31"
-        run: python test_bzzoiro.py
+          TIMEZONE: Asia/Tehran
+          GITHUB_ACTIONS: "true"
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: python production.py
 
-      - name: Upload test report
+      - name: Upload production report and posters
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bzzoiro-2025-26-test-report
+          name: bzzoiro-production-${{ github.run_number }}
           path: artifacts/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 30
