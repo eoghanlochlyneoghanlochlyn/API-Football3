@@ -160,7 +160,7 @@ def _header(image: Image.Image, title: str, subtitle: str):
 
 def _footer(draw, height: int):
     draw.line((76, height - 108, WIDTH - 76, height - 108), fill=LINE, width=2)
-    _draw(draw, (WIDTH // 2, height - 58), "🧠⚽️  @Hooshball", 26, ACCENT, True)
+    _draw(draw, (WIDTH // 2, height - 58), "@Hooshball", 26, ACCENT, True)
 
 
 def _value(row: dict[str, Any], *keys: str, default="—"):
@@ -272,6 +272,7 @@ def render_stage(
     per_page = 10
     pages = [events[i:i + per_page] for i in range(0, len(events), per_page)] or [[]]
     output.parent.mkdir(parents=True, exist_ok=True)
+    outputs: list[Path] = []
     for page_index, page in enumerate(pages, start=1):
         height = max(650, 310 + len(page) * row_h + 130)
         image = Image.new("RGBA", (WIDTH, height), BG)
@@ -294,7 +295,8 @@ def render_stage(
         _footer(draw, height)
         target = output if len(pages) == 1 else output.with_name(f"{output.stem}_p{page_index}{output.suffix}")
         image.convert("RGB").save(target, quality=94)
-    return output
+        outputs.append(target)
+    return outputs
 
 
 def send_photo(path: Path, caption: str, token: str, chat_id: str) -> None:
