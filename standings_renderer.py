@@ -196,7 +196,16 @@ def _zone_color(row: dict[str, Any]) -> str | None:
     key_color = ZONE_KEY_COLORS.get(str(zone.get("key") or "").lower())
     if key_color:
         return key_color
-    return ZONE_COLORS.get(str(zone.get("type") or "").lower())
+    kind = str(zone.get("type") or "").lower()
+    label = str(zone.get("label") or "").lower()
+    if kind == "qualification":
+        if "champions league" in label:
+            return "#238B70"
+        if "conference league" in label:
+            return "#8A63C7"
+        if "europa league" in label:
+            return "#2878B5"
+    return ZONE_COLORS.get(kind)
 
 
 def _zone_label(zone: dict[str, Any]) -> str:
