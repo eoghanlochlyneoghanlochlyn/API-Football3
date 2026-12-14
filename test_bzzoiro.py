@@ -1,0 +1,413 @@
+#!/usr/bin/env python3
+"""One-off Bzzoiro 2025/26 standings and cup-stage test."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+from typing import Any
+from datetime import date
+
+import requests
+
+BASE = "https://sports.bzzoiro.com/api/v2"
+SEASON_START = date.fromisoformat(os.getenv("SEASON_START", "2025-07-01"))
+SEASON_END = date.fromisoformat(os.getenv("SEASON_END", "2026-07-31"))
+API_KEY = os.getenv("BZZOIRO_API_KEY", "").strip()
+TG_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+TG_CHAT = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+ARTIFACTS = Path("artifacts")
+ARTIFACTS.mkdir(exist_ok=True)
+
+# Search by country first; IDs are deliberately discovered at runtime.
+DOMESTIC = [
+    {"country": "England", "league": ["premier league"], "cup": ["fa cup"]},
+    {"country": "Spain", "league": ["laliga", "la liga", "primera division"], "cup": ["copa del rey"]},
+    {"country": "Italy", "league": ["serie a"], "cup": ["coppa italia"]},
+    {"country": "Germany", "league": ["bundesliga"], "cup": ["dfb pokal", "dfb-pokal"]},
+    {"country": "France", "league": ["ligue 1"], "cup": ["coupe de france"]},
+]
+UEFA = [
+    {"name": "Champions League", "aliases": ["uefa champions league", "champions league"]},
+    {"name": "Europa League", "aliases": ["uefa europa league", "europa league"]},
+    {"name": "Conference League", "aliases": ["uefa conference league", "conference league", "uefa europa conference league"]},
+]
+
+
+class BzzoiroError(RuntimeError):
+    pass
+
+
+def api_get(path: str, params: dict[str, Any] | None = None) -> Any:
+    url = f"{BASE}/{path.lstrip('/')}"
+    response = requests.get(
+        url,
+        headers={"Authorization": f"Token {API_KEY}", "Accept": "application/json"},
+        params=params or {},
+        timeout=35,
+    )
+    if response.status_code >= 400:
+        excerpt = response.text[:700].replace("\n", " ")
+        raise BzzoiroError(f"GET {response.url} -> HTTP {response.status_code}: {excerpt}")
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise BzzoiroError(f"Non-JSON response from {response.url}") from exc
+
+
+def items(payload: Any) -> list[dict[str, Any]]:
+    if isinstance(payload, list):
+        return [x for x in payload if isinstance(x, dict)]
+    if isinstance(payload, dict):
+        for key in ("results", "leagues", "seasons", "events", "standings"):
+            value = payload.get(key)
+            if isinstance(value, list):
+                return [x for x in value if isinstance(x, dict)]
+    return []
+
+
+def all_pages(path: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    query = dict(params or {})
+    query.setdefault("limit", 200)
+    query.setdefault("offset", 0)
+    collected: list[dict[str, Any]] = []
+    while True:
+        payload = api_get(path, query)
+        page = items(payload)
+        collected.extend(page)
+        if not isinstance(payload, dict):
+            break
+        next_url = payload.get("next")
+        if not next_url:
+            break
+        # The API's next URL is trusted only for its query parameters; keep requests on our API host.
+        from urllib.parse import urlparse, parse_qs
+        parsed = urlparse(next_url)
+        if parsed.netloc and parsed.netloc != "sports.bzzoiro.com":
+            raise BzzoiroError(f"Unexpected pagination host: {parsed.netloc}")
+        parsed_query = parse_qs(parsed.query)
+        query = {k: v[-1] for k, v in parsed_query.items()}
+        time.sleep(0.12)
+    return collected
+
+
+def norm(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
+
+
+def match_league(candidates: list[dict[str, Any]], aliases: list[str]) -> dict[str, Any] | None:
+    normalized_aliases = [norm(x) for x in aliases]
+    # Prefer exact normalized name, then a contained alias. Reject ambiguous weak matches.
+    for alias in normalized_aliases:
+        exact = [x for x in candidates if norm(str(x.get("name", ""))) == alias]
+        if len(exact) == 1:
+            return exact[0]
+    for alias in normalized_aliases:
+        partial = [x for x in candidates if alias in norm(str(x.get("name", "")))]
+        if len(partial) == 1:
+            return partial[0]
+    return None
+
+
+def season_in_window(season: dict[str, Any]) -> bool:
+    start = season.get("start_date")
+    end = season.get("end_date")
+    try:
+        start_d = date.fromisoformat(str(start)[:10]) if start else None
+        end_d = date.fromisoformat(str(end)[:10]) if end else None
+    except ValueError:
+        return False
+    if start_d and end_d:
+        return start_d <= SEASON_END and end_d >= SEASON_START
+    year = season.get("year")
+    return str(year) in ("2025", "2026")
+
+
+def resolve_season(league: dict[str, Any]) -> dict[str, Any]:
+    league_id = league.get("id")
+    if league_id is None:
+        raise BzzoiroError(f"League has no ID: {league}")
+    seasons = all_pages(f"leagues/{league_id}/seasons/")
+    candidates = [s for s in seasons if season_in_window(s)]
+    if not candidates:
+        names = [s.get("name") for s in seasons]
+        raise BzzoiroError(f"No 2025/26 season for {league.get('name')} (available: {names[:12]})")
+    # Prefer the season spanning the most of our target window.
+    def score(s: dict[str, Any]) -> int:
+        try:
+            a = date.fromisoformat(str(s.get("start_date"))[:10])
+            b = date.fromisoformat(str(s.get("end_date"))[:10])
+            return (min(b, SEASON_END) - max(a, SEASON_START)).days
+        except Exception:
+            return 0
+    return max(candidates, key=score)
+
+
+def fetch_standings(league: dict[str, Any], season: dict[str, Any]) -> dict[str, Any]:
+    return api_get(f"leagues/{league['id']}/standings/", {"season_id": season["id"]})
+
+
+def extract_rows(payload: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]]:
+    groups = payload.get("groups")
+    if isinstance(groups, list):
+        out = []
+        for group in groups:
+            if isinstance(group, dict):
+                name = str(group.get("name") or group.get("group_name") or "Group")
+                rows = group.get("standings") or group.get("rows") or group.get("table") or []
+                if isinstance(rows, list):
+                    out.append((name, [r for r in rows if isinstance(r, dict)]))
+        if out:
+            return out
+    rows = payload.get("standings")
+    if isinstance(rows, list):
+        return [("Overall", [r for r in rows if isinstance(r, dict)])]
+    return []
+
+
+def table_text(payload: dict[str, Any]) -> str:
+    groups = extract_rows(payload)
+    if not groups:
+        return "No standings rows returned by API."
+    lines: list[str] = []
+    for group_name, rows in groups:
+        if len(groups) > 1:
+            lines.append(group_name)
+        lines.append("Pos  Team                         P  W  D  L  GF GA GD  Pts")
+        lines.append("-" * 67)
+        for row in rows:
+            name = str(row.get("team_name") or row.get("name") or "Unknown")
+            name = name[:27]
+            played = row.get("played", row.get("matches", "—"))
+            won = row.get("won", "—")
+            drawn = row.get("drawn", "—")
+            lost = row.get("lost", "—")
+            gf = row.get("gf", row.get("goals_for", "—"))
+            ga = row.get("ga", row.get("goals_against", "—"))
+            gd = row.get("gd", (int(gf) - int(ga)) if str(gf).lstrip("-").isdigit() and str(ga).lstrip("-").isdigit() else "—")
+            pts = row.get("pts", row.get("points", "—"))
+            pos = row.get("position", row.get("rank", "—"))
+            lines.append(f"{str(pos):>3}  {name:<27} {str(played):>2} {str(won):>2} {str(drawn):>2} {str(lost):>2} {str(gf):>3} {str(ga):>2} {str(gd):>3} {str(pts):>4}")
+        lines.append("")
+    return "\n".join(lines).strip()
+
+
+def stage_list(season: dict[str, Any]) -> list[dict[str, Any]]:
+    stages = season.get("stages")
+    return [s for s in stages if isinstance(s, dict)] if isinstance(stages, list) else []
+
+
+def is_league_phase(stage: dict[str, Any]) -> bool:
+    slug = norm(str(stage.get("stage", "")))
+    name = norm(str(stage.get("stage_name", "")))
+    return slug in ("league phase", "regular season", "group stage") or name in ("league phase", "regular season", "group stage")
+
+
+def fetch_stage_events(league: dict[str, Any], season: dict[str, Any], stage: dict[str, Any]) -> list[dict[str, Any]]:
+    return all_pages("events/", {
+        "league_id": league["id"],
+        "season_id": season["id"],
+        "stage": stage["stage"],
+        "limit": 200,
+    })
+
+
+def event_result(event: dict[str, Any]) -> str:
+    home = event.get("home_team_name") or event.get("home_team") or "Home"
+    away = event.get("away_team_name") or event.get("away_team") or "Away"
+    hs = event.get("home_score")
+    aws = event.get("away_score")
+    if hs is None or aws is None:
+        score = "vs"
+    else:
+        score = f"{hs}-{aws}"
+        et = event.get("extra_time_score")
+        pens = event.get("penalty_shootout")
+        if et:
+            score += f" ET:{et}"
+        if pens:
+            score += f" pens:{pens}"
+    round_label = event.get("round_label") or event.get("round_name") or ""
+    if not round_label and event.get("round_number") is not None:
+        round_label = f"Round {event['round_number']}"
+    return f"{round_label + ' | ' if round_label else ''}{home} {score} {away}"
+
+
+def split_message(text: str, limit: int = 3700) -> list[str]:
+    chunks: list[str] = []
+    current = ""
+    for line in text.splitlines():
+        candidate = f"{current}\n{line}" if current else line
+        if len(candidate) > limit and current:
+            chunks.append(current)
+            current = line
+        else:
+            current = candidate
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+def telegram_send(text: str) -> None:
+    url = f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage"
+    for chunk in split_message(text):
+        response = requests.post(url, json={
+            "chat_id": TG_CHAT,
+            "text": chunk,
+            "disable_web_page_preview": True,
+        }, timeout=30)
+        if response.status_code >= 400 or not response.json().get("ok"):
+            raise RuntimeError(f"Telegram send failed: HTTP {response.status_code} {response.text[:500]}")
+        time.sleep(0.35)
+
+
+def main() -> int:
+    missing = [name for name, value in (
+        ("BZZOIRO_API_KEY", API_KEY),
+        ("TELEGRAM_BOT_TOKEN", TG_TOKEN),
+        ("TELEGRAM_CHAT_ID", TG_CHAT),
+    ) if not value]
+    if missing:
+        raise BzzoiroError("Missing GitHub secrets/environment variables: " + ", ".join(missing))
+
+    report: dict[str, Any] = {
+        "season_window": {"start": str(SEASON_START), "end": str(SEASON_END)},
+        "competitions": [],
+        "errors": [],
+    }
+
+    def process(label: str, league: dict[str, Any] | None, kind: str) -> None:
+        if not league:
+            report["errors"].append(f"{label}: competition not found in Bzzoiro league directory")
+            return
+        try:
+            season = resolve_season(league)
+            entry: dict[str, Any] = {
+                "label": label,
+                "kind": kind,
+                "league_id": league.get("id"),
+                "league_name": league.get("name"),
+                "season_id": season.get("id"),
+                "season_name": season.get("name"),
+                "stages": stage_list(season),
+            }
+            header = f"{label} | {season.get('name')} | league_id={league.get('id')} season_id={season.get('id')}"
+            if kind in ("domestic-league", "uefa"):
+                standings = fetch_standings(league, season)
+                entry["standings"] = standings
+                table = table_text(standings)
+                telegram_send(f"{header}\n\n{table}")
+                entry["standings_row_count"] = sum(len(rows) for _, rows in extract_rows(standings))
+            else:
+                stage_summaries = []
+                for stage in stage_list(season):
+                    if kind == "uefa" and is_league_phase(stage):
+                        continue
+                    slug = stage.get("stage")
+                    if not slug:
+                        continue
+                    events = fetch_stage_events(league, season, stage)
+                    stage_summaries.append({
+                        "stage": slug,
+                        "stage_name": stage.get("stage_name"),
+                        "event_count": len(events),
+                        "events": events,
+                    })
+                    if events:
+                        body = "\n".join(event_result(e) for e in events)
+                        telegram_send(f"{label} | {season.get('name')}\n{stage.get('stage_name') or slug}\n\n{body}")
+                    else:
+                        telegram_send(f"{label} | {season.get('name')}\n{stage.get('stage_name') or slug}\n\nNo events returned for this stage.")
+                entry["stage_results"] = stage_summaries
+            report["competitions"].append(entry)
+        except Exception as exc:
+            report["errors"].append(f"{label}: {type(exc).__name__}: {exc}")
+            print(f"[ERROR] {label}: {exc}", file=sys.stderr)
+
+    # Domestic leagues and cups, resolving each country directory once.
+    for spec in DOMESTIC:
+        try:
+            country_leagues = all_pages("leagues/", {"country": spec["country"], "limit": 200})
+        except Exception as exc:
+            report["errors"].append(f"{spec['country']} league directory: {exc}")
+            continue
+        league = match_league(country_leagues, spec["league"])
+        cup = match_league(country_leagues, spec["cup"])
+        process(f"{spec['country']} top division", league, "domestic-league")
+        process(f"{spec['country']} domestic cup", cup, "domestic-cup")
+
+    # UEFA competitions are often listed under a European confederation rather than a country.
+    try:
+        all_leagues = all_pages("leagues/", {"limit": 200})
+        for spec in UEFA:
+            league = match_league(all_leagues, spec["aliases"])
+            if not league:
+                report["errors"].append(f"{spec['name']}: not found in global league directory")
+                continue
+            process(spec["name"], league, "uefa")
+            # Also retrieve every non-main-stage round for the UEFA tournament.
+            # The league-phase table was already sent above.
+            try:
+                season = resolve_season(league)
+                stage_summaries = []
+                for stage in stage_list(season):
+                    if is_league_phase(stage):
+                        continue
+                    slug = stage.get("stage")
+                    if not slug:
+                        continue
+                    events = fetch_stage_events(league, season, stage)
+                    stage_summaries.append({
+                        "stage": slug,
+                        "stage_name": stage.get("stage_name"),
+                        "event_count": len(events),
+                        "events": events,
+                    })
+                    body = "\n".join(event_result(e) for e in events) if events else "No events returned for this stage."
+                    telegram_send(f"{spec['name']} | {season.get('name')}\n{stage.get('stage_name') or slug}\n\n{body}")
+                report["competitions"][-1]["knockout_stages"] = stage_summaries
+            except Exception as exc:
+                report["errors"].append(f"{spec['name']} knockout stages: {exc}")
+    except Exception as exc:
+        report["errors"].append(f"UEFA directory: {exc}")
+
+    report_path = ARTIFACTS / "test_report.json"
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    md_lines = [
+        "# Bzzoiro 2025/26 test report",
+        "",
+        f"Window: {SEASON_START} to {SEASON_END}",
+        "",
+        f"Competitions processed: {len(report['competitions'])}",
+        "",
+        "## Results",
+    ]
+    for item in report["competitions"]:
+        md_lines.append(f"- {item['label']}: {item.get('season_name')} (league {item.get('league_id')}, season {item.get('season_id')})")
+        if "standings_row_count" in item:
+            md_lines.append(f"  - standings rows: {item['standings_row_count']}")
+        for stage in item.get("stage_results", item.get("knockout_stages", [])):
+            md_lines.append(f"  - {stage.get('stage_name') or stage.get('stage')}: {stage.get('event_count')} events")
+    if report["errors"]:
+        md_lines += ["", "## Errors"] + [f"- {error}" for error in report["errors"]]
+    (ARTIFACTS / "test_report.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+    print((ARTIFACTS / "test_report.md").read_text(encoding="utf-8"))
+
+    # Any discovery/API error makes the test fail after preserving the report.
+    if report["errors"]:
+        telegram_send("Bzzoiro 2025/26 test completed with errors:\n\n" + "\n".join(report["errors"]))
+        return 1
+    telegram_send("Bzzoiro 2025/26 test completed successfully. Full machine-readable report is attached as a GitHub Actions artifact.")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as exc:
+        print(f"FATAL: {type(exc).__name__}: {exc}", file=sys.stderr)
+        sys.exit(1)
