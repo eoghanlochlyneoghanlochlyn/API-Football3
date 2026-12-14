@@ -149,7 +149,6 @@ def process_stages(league,season,label,kind,state,report):
         key=f"stage:{league['id']}:{season['id']}:{slug}"
         if not matches:
             log(report,key,"not_due","برای این مرحله مسابقه‌ای ثبت نشده است."); continue
-        matches=core.enrich_knockout_events(league,stage,matches)
         waiting=[e for e in matches if not terminal(e)]
         if waiting:
             counts={}
@@ -164,6 +163,8 @@ def process_stages(league,season,label,kind,state,report):
         value_hash=digest(sorted(stable,key=lambda x:str(x.get("id"))))
         if state["last_sent"].get(key,{}).get("fingerprint")==value_hash:
             log(report,key,"unchanged","نتایج مرحله نسبت به آخرین نسخه ارسالی تغییری نکرده است."); continue
+        # Fetch detailed first-leg data only when a completed round actually needs a new poster.
+        matches=core.enrich_knockout_events(league,stage,matches)
         for event in matches:
             event["_round_fa"]=stage_fa(str(stage.get("stage_name") or slug),str(event.get("round_label") or ""))
         translated=stage_fa(str(stage.get("stage_name") or slug))
