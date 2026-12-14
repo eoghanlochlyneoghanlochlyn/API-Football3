@@ -255,6 +255,9 @@ def skip_stage(stage: dict[str, Any], kind: str, season: dict[str, Any] | None =
             or name in {"preliminary", "preliminary round", "round 1", "first round"}
         )
     if kind == "uefa":
+        # The league phase contributes to the standings table, not a knockout-results poster.
+        if is_league_phase(stage):
+            return True
         stages = stage_list(season or {})
         phase_index = next(
             (i for i, item in enumerate(stages) if is_league_phase(item)),
