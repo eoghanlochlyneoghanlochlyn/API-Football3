@@ -1,42 +1,61 @@
-# Bzzoiro standings & cups test
+# Bzzoiro season tables and knockout results
 
-A one-off GitHub Actions test for the 2025/26 season. It discovers competition and season IDs from Bzzoiro instead of hardcoding IDs, then renders the standings and knockout results as Hooshball-branded image posters and sends them to Telegram.
+Production publisher for Hooshball using Bzzoiro Football API v2, GitHub Actions and Telegram.
 
 ## Coverage
 
-- League tables: Premier League, La Liga, Serie A, Bundesliga, Ligue 1
-- Domestic cup knockout results: FA Cup and EFL Cup (Carabao Cup) in England, plus Copa del Rey, Coppa Italia, DFB-Pokal, and Coupe de France
-- UEFA league-phase tables: Champions League, Europa League, Conference League
-- UEFA knockout stages after the league phase, including the post-league playoff round; only preliminary/qualification stages before the league phase are excluded
-- Domestic cup rounds start after the preliminary and first rounds
-- Match posters use Persian right-to-left team order (home team on the right), while preserving home-away score order
-- Two-legged knockout ties show each leg separately; the second leg also shows the aggregate score and penalty shootout result when present
-- Persian competition, round, stage, season, and Telegram caption labels, using the project's shared translation values
-- Standings rows use the API's zone type (and any supplied zone color) to distinguish European qualification, direct promotion, promotion playoffs, and relegation; the color legend appears below the table
-- Telegram photo captions end with `🧠⚽️ @Hooshball`
+- Current season resolved dynamically from each competition's season dates.
+- League tables: Premier League, La Liga, Serie A, Bundesliga and Ligue 1.
+- Domestic cups: FA Cup, EFL Cup, Copa del Rey, Coppa Italia, DFB-Pokal and Coupe de France.
+- UEFA: Champions League, Europa League and Conference League league-phase tables plus knockout rounds after the league phase.
+- Existing Persian poster design and home-right RTL score ordering are retained.
 
-## GitHub Actions secrets
+## Publishing rules
 
-Configure these repository secrets before running:
+### League tables
 
-- `BZZOIRO_API_KEY`
-- `TELEGRAM_BOT_TOKEN`
-- `TELEGRAM_CHAT_ID`
+- Checks the current and previous Tehran calendar days on each run, so a missed run can be recovered.
+- Converts Bzzoiro UTC event timestamps to Asia/Tehran before assigning a match to a day.
+- A table is eligible only after all fixtures listed for that competition on that local date are terminal: finished or cancelled. A live, upcoming, unresolved or postponed fixture without a replacement keeps the table waiting.
+- Each league/group table is checked at most once per local date.
+- It publishes only if the standings fingerprint differs from the last successfully sent version. Unchanged tables are logged but not posted.
 
-Run **Bzzoiro season tables test** manually from Actions. The workflow does not run on a schedule. For the first test, set `TELEGRAM_CHAT_ID` to a private test chat, not the public Hooshball channel.
+### Knockout rounds
 
-## Important data-use note
+- Each competition stage is treated as one round, such as all Round of 16 fixtures.
+- A round is eligible only when every listed fixture in that stage is terminal and at least one match has finished.
+- A changed final result produces an updated poster; identical results are skipped.
+- Existing domestic early-round and UEFA pre-league qualification exclusions remain in place.
 
-Bzzoiro's current data licence permits display in your own applications and dashboards, but prohibits redistributing raw data in whole or substantial part as a standalone dataset/feed/database. A public Telegram post containing full raw standings or extensive match data may fall into that prohibited category. Confirm that your intended Telegram publication is permitted before using this as a production publisher. This workflow is a test harness; it does not claim that public redistribution is licensed.
+### Duplicate protection and logs
+
+- state.json stores daily checks, pending deliveries and last successfully sent fingerprints.
+- Before a Telegram send, a delivery is reserved and committed to the repository. After successful delivery, the state is committed again.
+- A delivery left as pending is deliberately not retried automatically: Telegram may have accepted the image even if the runner lost the response. Check the channel and resolve the pending record before clearing it.
+- Runs are serialized to prevent concurrent state writes.
+- Every run uploads production_report.json, production_report.md and generated posters. Logs identify WAITING, NOT_DUE, UNCHANGED, SENT, PENDING, SKIPPED and ERROR states.
+
+## Automation
+
+The workflow runs every 30 minutes and can also be started manually. Its timezone for match-day grouping is Asia/Tehran, regardless of the GitHub runner's UTC clock.
+
+Workflow file: .github/workflows/bzzoiro-standings-test.yml
+
+## Required repository secrets
+
+- BZZOIRO_API_KEY
+- TELEGRAM_BOT_TOKEN
+- TELEGRAM_CHAT_ID
+
+The workflow needs contents: write to persist state.json between runs.
 
 ## Local run
 
-```bash
-pip install -r requirements.txt
-export BZZOIRO_API_KEY="..."
-export TELEGRAM_BOT_TOKEN="..."
-export TELEGRAM_CHAT_ID="..."
-python test_bzzoiro.py
-```
+Install requirements, set the three environment variables above, then run:
 
-The workflow runs syntax checks and regression tests before calling the API. The script writes `artifacts/test_report.json`, `artifacts/test_report.md`, and generated poster images under `artifacts/posters/`. Posters use the same dark navy/teal Hooshball visual identity as the existing football poster projects.
+    python -m unittest discover -s tests -v
+    python production.py
+
+## Data-use note
+
+Check Bzzoiro's current data licence before publishing tables and match results to a public Telegram channel. API access does not automatically grant redistribution rights.
