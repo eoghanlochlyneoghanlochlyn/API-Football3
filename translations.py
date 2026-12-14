@@ -71,7 +71,9 @@ _STAGE_EXACT = {
     "round of 16": "یک‌هشتم نهایی",
     "quarterfinal": "یک‌چهارم نهایی",
     "quarterfinals": "یک‌چهارم نهایی",
+    "quarter finals": "یک‌چهارم نهایی",
     "semi final": "نیمه‌نهایی",
+    "semi finals": "نیمه‌نهایی",
     "semifinal": "نیمه‌نهایی",
     "semifinals": "نیمه‌نهایی",
     "final": "فینال",
@@ -82,17 +84,18 @@ _STAGE_EXACT = {
 
 
 def stage_fa(name: str, round_label: str | None = None) -> str:
-    raw = str(round_label or name or "").strip()
-    normalized = _norm(raw)
-    # Bzzoiro's round_label is the preferred display field and may contain
-    # both the stage and a matchday number.
-    match = re.search(r"(?:matchday|match day)\s*(\d+)", raw, re.I)
-    if match:
-        return f"هفته {persian_digits(match.group(1))} مرحله لیگ"
-    if normalized in _STAGE_EXACT:
-        return _STAGE_EXACT[normalized]
-    # Some event rows only carry the round number.
-    match = re.fullmatch(r"round\s*(\d+)", normalized)
-    if match:
-        return f"دور {persian_digits(match.group(1))}"
-    return raw or "مرحله نامشخص"
+    candidates = [str(round_label or "").strip(), str(name or "").strip()]
+    for raw in candidates:
+        if not raw:
+            continue
+        normalized = _norm(raw)
+        match = re.search(r"(?:matchday|match day)\s*(\d+)", raw, re.I)
+        if match:
+            return f"هفته {persian_digits(match.group(1))} مرحله لیگ"
+        for key, value in _STAGE_EXACT.items():
+            if normalized == key or key in normalized:
+                return value
+        match = re.fullmatch(r"round\s*(\d+)", normalized)
+        if match:
+            return f"دور {persian_digits(match.group(1))}"
+    return candidates[0] or candidates[1] or "مرحله نامشخص"
