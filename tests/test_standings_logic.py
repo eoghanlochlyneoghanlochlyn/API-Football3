@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 import test_bzzoiro
-from standings_renderer import _event_score, _rtl_team_positions, _zone_color
+from standings_renderer import _draw_score, _event_score, _rtl_team_positions, _zone_color
 from translations import competition_fa, stage_fa
 
 
@@ -45,6 +45,12 @@ class StandingsLogicTests(unittest.TestCase):
         home_logo_x, away_logo_x, home_text_x, away_text_x = _rtl_team_positions()
         self.assertGreater(home_logo_x, away_logo_x)
         self.assertGreater(home_text_x, away_text_x)
+
+    def test_score_is_rendered_left_to_right(self):
+        captured = {}
+        with patch("standings_renderer._draw", side_effect=lambda *args, **kwargs: captured.update(kwargs)):
+            _draw_score(object(), (800, 300), {"home_score": 2, "away_score": 1})
+        self.assertEqual(captured.get("direction"), "ltr")
 
     def test_score_keeps_home_away_order(self):
         self.assertEqual(_event_score({"home_score": 2, "away_score": 1}), "۲ : ۱")
