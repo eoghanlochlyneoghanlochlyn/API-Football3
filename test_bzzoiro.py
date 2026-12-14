@@ -325,7 +325,7 @@ def team_id(event: dict[str, Any], side: str) -> str | None:
 def enrich_knockout_events(league: dict[str, Any], stage: dict[str, Any], events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     slug = norm(str(stage.get("stage") or ""))
     two_leg_candidates = {"round of 16", "quarterfinals", "quarter finals", "semifinals", "semi finals", "playoff", "playoffs", "playoff round", "knockout playoff", "knockout playoffs"}
-    is_playoff = re.search(r"\\bplay\\s*offs?\\b", slug) is not None
+    is_playoff = re.search(r"\bplay\s*offs?\b", slug) is not None
     if slug not in two_leg_candidates and not is_playoff:
         return events
 
