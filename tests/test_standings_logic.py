@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 import test_bzzoiro
-from standings_renderer import _event_score
+from standings_renderer import _event_score, _zone_color
 from translations import competition_fa, stage_fa
 
 
@@ -21,10 +21,21 @@ class StandingsLogicTests(unittest.TestCase):
         self.assertTrue(test_bzzoiro.skip_stage({"stage": "round-1", "stage_name": "Round 1"}, "domestic-cup"))
         self.assertFalse(test_bzzoiro.skip_stage({"stage": "round-2", "stage_name": "Round 2"}, "domestic-cup"))
 
-    def test_uefa_qualifying_and_playoff_are_skipped(self):
-        self.assertTrue(test_bzzoiro.skip_stage({"stage": "qualification-round-2"}, "uefa"))
-        self.assertTrue(test_bzzoiro.skip_stage({"stage": "playoff-round"}, "uefa"))
-        self.assertFalse(test_bzzoiro.skip_stage({"stage": "round-of-16"}, "uefa"))
+    def test_only_pre_league_uefa_stages_are_skipped(self):
+        season = {"stages": [
+            {"stage": "qualification-round-2", "stage_name": "Qualification round 2"},
+            {"stage": "league-phase", "stage_name": "League phase"},
+            {"stage": "playoff-round", "stage_name": "Playoff round"},
+            {"stage": "round-of-16", "stage_name": "Round of 16"},
+        ]}
+        self.assertTrue(test_bzzoiro.skip_stage(season["stages"][0], "uefa", season))
+        self.assertFalse(test_bzzoiro.skip_stage(season["stages"][2], "uefa", season))
+        self.assertFalse(test_bzzoiro.skip_stage(season["stages"][3], "uefa", season))
+
+    def test_zone_colors_use_api_color_or_promotion_types(self):
+        self.assertEqual(_zone_color({"zone": {"type": "promotion"}}), "#2878B5")
+        self.assertEqual(_zone_color({"zone": {"type": "playoff"}}), "#B9852D")
+        self.assertEqual(_zone_color({"zone": {"type": "promotion", "color": "#123456"}}), "#123456")
 
     def test_score_keeps_home_away_order(self):
         self.assertEqual(_event_score({"home_score": 2, "away_score": 1}), "۲ : ۱")
