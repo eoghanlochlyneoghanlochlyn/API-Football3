@@ -15,6 +15,7 @@ from datetime import date
 import requests
 
 from standings_renderer import render_standings, render_stage, send_photo
+from translations import competition_fa, persian_digits, stage_fa
 
 BASE = "https://sports.bzzoiro.com/api/v2"
 SEASON_START = date.fromisoformat(os.getenv("SEASON_START", "2025-07-01"))
@@ -46,19 +47,32 @@ class BzzoiroError(RuntimeError):
 
 def api_get(path: str, params: dict[str, Any] | None = None) -> Any:
     url = f"{BASE}/{path.lstrip('/')}"
-    response = requests.get(
-        url,
-        headers={"Authorization": f"Token {API_KEY}", "Accept": "application/json"},
-        params=params or {},
-        timeout=35,
-    )
-    if response.status_code >= 400:
-        excerpt = response.text[:700].replace("\n", " ")
-        raise BzzoiroError(f"GET {response.url} -> HTTP {response.status_code}: {excerpt}")
-    try:
-        return response.json()
-    except ValueError as exc:
-        raise BzzoiroError(f"Non-JSON response from {response.url}") from exc
+    last_error: Exception | None = None
+    for attempt in range(4):
+        try:
+            response = requests.get(
+                url,
+                headers={"Authorization": f"Token {API_KEY}", "Accept": "application/json"},
+                params=params or {},
+                timeout=45,
+            )
+            if response.status_code >= 500 and attempt < 3:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            if response.status_code >= 400:
+                excerpt = response.text[:700].replace("\n", " ")
+                raise BzzoiroError(f"GET {response.url} -> HTTP {response.status_code}: {excerpt}")
+            try:
+                return response.json()
+            except ValueError as exc:
+                raise BzzoiroError(f"Non-JSON response from {response.url}") from exc
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            last_error = exc
+            if attempt < 3:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            raise BzzoiroError(f"Connection failed after retries for {url}: {exc}") from exc
+    raise BzzoiroError(f"API request failed: {last_error}")
 
 
 def items(payload: Any) -> list[dict[str, Any]]:
@@ -220,6 +234,109 @@ def fetch_stage_events(league: dict[str, Any], season: dict[str, Any], stage: di
         "status": "finished",
         "limit": 200,
     })
+
+
+
+def skip_stage(stage: dict[str, Any], kind: str) -> bool:
+    slug = norm(str(stage.get("stage") or ""))
+    name = norm(str(stage.get("stage_name") or ""))
+    if kind == "domestic-cup":
+        return slug in {"preliminary", "preliminary round", "round 1", "first round"} or name in {"preliminary", "preliminary round", "round 1", "first round"}
+    if kind == "uefa":
+        return slug.startswith("qualification round") or slug.startswith("qualification") or slug in {"playoff round", "preliminary round"} or name.startswith("qualification") or name in {"playoff round", "preliminary round"}
+    return False
+
+
+def zones_for_group(payload: dict[str, Any], group_name: str) -> list[dict[str, Any]]:
+    zones = payload.get("zones")
+    if isinstance(zones, list):
+        return [z for z in zones if isinstance(z, dict)]
+    if isinstance(zones, dict):
+        selected = zones.get(group_name)
+        if isinstance(selected, list):
+            return [z for z in selected if isinstance(z, dict)]
+    return []
+
+
+def score_pair(event: dict[str, Any]) -> tuple[int, int] | None:
+    home = event.get("home_score", event.get("home_goals"))
+    away = event.get("away_score", event.get("away_goals"))
+    if home is None or away is None:
+        score = event.get("score")
+        if isinstance(score, dict):
+            home, away = score.get("home"), score.get("away")
+    try:
+        if home is None or away is None:
+            return None
+        return int(home), int(away)
+    except (TypeError, ValueError):
+        return None
+
+
+def team_id(event: dict[str, Any], side: str) -> str | None:
+    value = event.get(f"{side}_team_id")
+    if value is None and isinstance(event.get(f"{side}_team"), dict):
+        value = event[f"{side}_team"].get("id") or event[f"{side}_team"].get("team_id")
+    return str(value) if value is not None else None
+
+
+def enrich_knockout_events(league: dict[str, Any], stage: dict[str, Any], events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    slug = norm(str(stage.get("stage") or ""))
+    two_leg_candidates = {"round of 16", "quarterfinals", "semifinals", "playoff round"}
+    if slug not in two_leg_candidates:
+        return events
+
+    enriched: list[dict[str, Any]] = []
+    for event in events:
+        event_id = event.get("id")
+        current = dict(event)
+        if event_id is not None:
+            try:
+                detail = api_get(f"events/{event_id}/")
+                if isinstance(detail, dict) and isinstance(detail.get("event"), dict):
+                    detail = detail["event"]
+                if isinstance(detail, dict):
+                    current.update(detail)
+            except Exception as exc:
+                print(f"[WARN] Match detail {event_id} unavailable: {exc}", file=sys.stderr)
+        enriched.append(current)
+
+    by_id = {str(event.get("id")): event for event in enriched if event.get("id") is not None}
+    second_leg_ids = {str(event.get("previous_leg_event_id")) for event in enriched if event.get("previous_leg_event_id") is not None}
+    for event in enriched:
+        event_id = str(event.get("id") or "")
+        previous_id = event.get("previous_leg_event_id")
+        if previous_id is not None:
+            event["_leg_label"] = "بازی برگشت"
+            first_leg = by_id.get(str(previous_id))
+            if first_leg is None:
+                try:
+                    first_leg = api_get(f"events/{previous_id}/")
+                    if isinstance(first_leg, dict) and isinstance(first_leg.get("event"), dict):
+                        first_leg = first_leg["event"]
+                except Exception as exc:
+                    print(f"[WARN] First leg {previous_id} unavailable: {exc}", file=sys.stderr)
+                    first_leg = None
+            current_score = score_pair(event)
+            first_score = score_pair(first_leg) if isinstance(first_leg, dict) else None
+            if current_score and first_score:
+                current_home_id, current_away_id = team_id(event, "home"), team_id(event, "away")
+                first_home_id, first_away_id = team_id(first_leg, "home"), team_id(first_leg, "away")
+                if current_home_id and current_away_id and first_home_id and first_away_id:
+                    if current_home_id == first_home_id and current_away_id == first_away_id:
+                        first_for_home, first_for_away = first_score
+                    elif current_home_id == first_away_id and current_away_id == first_home_id:
+                        first_for_home, first_for_away = first_score[1], first_score[0]
+                    else:
+                        first_for_home = first_for_away = None
+                    if first_for_home is not None:
+                        event["_aggregate"] = {
+                            "home": current_score[0] + first_for_home,
+                            "away": current_score[1] + first_for_away,
+                        }
+        elif event_id in second_leg_ids:
+            event["_leg_label"] = "بازی رفت"
+    return enriched
 
 
 def event_result(event: dict[str, Any]) -> str:
