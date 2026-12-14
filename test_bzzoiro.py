@@ -310,7 +310,7 @@ def main() -> int:
             header = f"{label} | {season.get('name')} | league_id={league.get('id')} season_id={season.get('id')}"
             if kind in ("domestic-league", "uefa"):
                 standings = fetch_standings(league, season)
-                entry["standings"] = standings
+                # Keep only derived validation metadata in the artifact; do not archive raw API payloads.
                 table = table_text(standings)
                 telegram_send(f"{header}\n\n{table}")
                 entry["standings_row_count"] = sum(len(rows) for _, rows in extract_rows(standings))
@@ -327,7 +327,6 @@ def main() -> int:
                         "stage": slug,
                         "stage_name": stage.get("stage_name"),
                         "event_count": len(events),
-                        "events": events,
                     })
                     if events:
                         body = "\n".join(event_result(e) for e in events)
