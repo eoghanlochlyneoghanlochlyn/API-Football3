@@ -353,6 +353,11 @@ def _event_score(event: dict[str, Any]) -> str:
     return persian_digits(result)
 
 
+def _draw_score(draw, xy, event: dict[str, Any]) -> None:
+    # Explicit LTR base direction prevents Persian digits from swapping sides.
+    _draw(draw, xy, _event_score(event), 30, ACCENT, True, direction="ltr")
+
+
 def _rtl_team_positions() -> tuple[int, int, int, int]:
     """Return home-logo, away-logo, home-label and away-label x positions."""
     return WIDTH - 260, 260, WIDTH - 315, 315
@@ -386,8 +391,7 @@ def render_stage(
             _paste_team_logo(image, away_logo, away_id, away_logo_x, y + 50, 62)
             _draw(draw, (home_text_x, y + 50), home[:28], 29, TEXT, True, "rm")
             _draw(draw, (away_text_x, y + 50), away[:28], 29, TEXT, True, "lm")
-            # Keep home-away score digits LTR inside the RTL Persian poster.
-            _draw(draw, (WIDTH // 2, y + 47), _event_score(event), 30, ACCENT, True, direction="ltr")
+            _draw_score(draw, (WIDTH // 2, y + 47), event)
             detail_parts = []
             if event.get("_leg_label"):
                 detail_parts.append(str(event["_leg_label"]))
