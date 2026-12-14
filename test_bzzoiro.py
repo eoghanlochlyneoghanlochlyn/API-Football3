@@ -131,7 +131,10 @@ def resolve_season(league: dict[str, Any]) -> dict[str, Any]:
     league_id = league.get("id")
     if league_id is None:
         raise BzzoiroError(f"League has no ID: {league}")
-    seasons = all_pages(f"leagues/{league_id}/seasons/")
+    # The seasons endpoint returns the complete season list and does NOT accept
+    # limit/offset. Pagination is supported on /leagues/ and /events/ instead.
+    seasons_payload = api_get(f"leagues/{league_id}/seasons/")
+    seasons = items(seasons_payload)
     candidates = [s for s in seasons if season_in_window(s)]
     if not candidates:
         names = [s.get("name") for s in seasons]
