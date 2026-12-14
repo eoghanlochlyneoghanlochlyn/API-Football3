@@ -215,12 +215,22 @@ def render_standings(
     if not rows:
         raise ValueError(f"No rows to render for {competition} / {group_name}")
     row_h = 78
-    height = max(760, 310 + len(rows) * row_h + 130)
+    legend = [z for z in (zones or []) if isinstance(z, dict)]
+    height = max(760, 350 + len(rows) * row_h + 130)
     image = Image.new("RGBA", (WIDTH, height), BG)
-    draw = _header(image, f"جدول {competition}", f"{season}  •  {group_name}" if group_name else season)
+    draw = _header(image, f"جدول {competition}", f"{persian_digits(season)}  •  {group_name}" if group_name else persian_digits(season))
+    if legend:
+        legend_x, legend_y = WIDTH - 100, 244
+        for zone in legend:
+            color = _zone_color({"zone": zone}) or ZONE_COLORS["other"]
+            _draw(draw, (legend_x, legend_y), _zone_label(zone), 18, TEXT, False, "ra")
+            draw.ellipse((legend_x - 190, legend_y - 8, legend_x - 174, legend_y + 8), fill=color)
+            legend_x -= 240
+            if legend_x < 220:
+                break
 
     x0, x1 = 76, WIDTH - 76
-    top = 258
+    top = 278 if legend else 258
     columns = [
         ("rank", "#", 82), ("team", "TEAM", 520), ("played", "P", 100),
         ("won", "W", 100), ("drawn", "D", 100), ("lost", "L", 100),
@@ -240,7 +250,10 @@ def render_standings(
     y = top + 78
     for index, row in enumerate(rows):
         fill = PANEL if index % 2 == 0 else PANEL_ALT
-        _rounded(draw, (left, y, left + total_w, y + row_h - 7), fill, outline=fill, radius=12, width=1)
+        zone_color = _zone_color(row)
+        _rounded(draw, (left, y, left + total_w, y + row_h - 7), fill, outline=zone_color or fill, radius=12, width=2 if zone_color else 1)
+        if zone_color:
+            draw.rounded_rectangle((left + 2, y + 5, left + 11, y + row_h - 12), radius=4, fill=zone_color)
         x = left
         team_name, team_id, team_logo = _team_parts(row)
         for key, _, width in columns:
@@ -249,7 +262,7 @@ def render_standings(
                 _paste_team_logo(image, team_logo, team_id, int(x + 44), int(y + row_h / 2 - 4), 48)
                 _draw(draw, (x + width - 18, y + row_h / 2 - 4), team_name[:34], 26, TEXT, True, "rm")
             elif key == "rank":
-                _draw(draw, (cx, y + row_h / 2 - 4), _value(row, "position", "rank", "place", default=index + 1), 25, MUTED, True)
+                _draw(draw, (cx, y + row_h / 2 - 4), _value(row, "position", "rank", "place", default=index + 1), 25, zone_color or MUTED, True)
             elif key == "played":
                 _draw(draw, (cx, y + row_h / 2 - 4), _value(row, "played", "matches", "played_matches"), 24)
             elif key == "won":
