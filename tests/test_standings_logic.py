@@ -15,6 +15,7 @@ class StandingsLogicTests(unittest.TestCase):
         self.assertEqual(stage_fa("Quarterfinals"), "یک‌چهارم نهایی")
         self.assertEqual(stage_fa("Round 2"), "دور دوم")
         self.assertEqual(stage_fa("Knockout phase play-offs"), "پلی‌آف حذفی")
+        self.assertEqual(stage_fa("Knockout playoff round"), "پلی‌آف حذفی")
         self.assertEqual(stage_fa("League phase", "League phase · Matchday 3"), "هفته ۳ مرحله لیگ")
 
     def test_early_domestic_cup_rounds_are_skipped(self):
@@ -25,13 +26,15 @@ class StandingsLogicTests(unittest.TestCase):
     def test_only_pre_league_uefa_stages_are_skipped(self):
         season = {"stages": [
             {"stage": "qualification-round-2", "stage_name": "Qualification round 2"},
+            {"stage": "playoff-round", "stage_name": "Pre-league qualifying playoff"},
             {"stage": "league-phase", "stage_name": "League phase"},
-            {"stage": "playoff-round", "stage_name": "Playoff round"},
+            {"stage": "knockout-playoff-round", "stage_name": "Knockout playoff round"},
             {"stage": "round-of-16", "stage_name": "Round of 16"},
         ]}
         self.assertTrue(test_bzzoiro.skip_stage(season["stages"][0], "uefa", season))
-        self.assertFalse(test_bzzoiro.skip_stage(season["stages"][2], "uefa", season))
+        self.assertTrue(test_bzzoiro.skip_stage(season["stages"][1], "uefa", season))
         self.assertFalse(test_bzzoiro.skip_stage(season["stages"][3], "uefa", season))
+        self.assertFalse(test_bzzoiro.skip_stage(season["stages"][4], "uefa", season))
 
     def test_zone_colors_use_api_color_or_promotion_types(self):
         self.assertEqual(_zone_color({"zone": {"type": "promotion"}}), "#2878B5")
