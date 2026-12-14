@@ -7,11 +7,13 @@ A one-off GitHub Actions test for the 2025/26 season. It discovers competition a
 - League tables: Premier League, La Liga, Serie A, Bundesliga, Ligue 1
 - Domestic cup knockout results: FA Cup and EFL Cup (Carabao Cup) in England, plus Copa del Rey, Coppa Italia, DFB-Pokal, and Coupe de France
 - UEFA league-phase tables: Champions League, Europa League, Conference League
-- UEFA knockout stages after the league phase; preliminary, qualification rounds, and pre-league-phase playoffs are excluded
+- UEFA knockout stages after the league phase, including the post-league playoff round; only preliminary/qualification stages before the league phase are excluded
 - Domestic cup rounds start after the preliminary and first rounds
+- Match posters use Persian right-to-left team order (home team on the right), while preserving home-away score order
 - Two-legged knockout ties show each leg separately; the second leg also shows the aggregate score and penalty shootout result when present
 - Persian competition, round, stage, season, and Telegram caption labels, using the project's shared translation values
-- Standings rows use the API's zone type (and any supplied zone color) to distinguish European qualification, promotion/playoff, and relegation places
+- Standings rows use the API's zone type (and any supplied zone color) to distinguish European qualification, direct promotion, promotion playoffs, and relegation; the color legend appears below the table
+- Telegram photo captions end with `🧠⚽️ @Hooshball`
 
 ## GitHub Actions secrets
 
