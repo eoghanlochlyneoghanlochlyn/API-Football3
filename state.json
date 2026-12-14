@@ -2,5 +2,6 @@
   "version": 1,
   "last_sent": {},
   "deliveries": {},
-  "daily_checks": {}
+  "daily_checks": {},
+  "bootstrap_completed": false
 }
