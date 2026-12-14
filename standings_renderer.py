@@ -111,30 +111,33 @@ def _brand_logo() -> Image.Image | None:
 
 
 def _team_parts(row: dict[str, Any], side: str | None = None) -> tuple[str, str, str]:
-    team: Any = row
     if side:
-        team = row.get(f"{side}_team") or row.get(side) or {}
-    elif isinstance(row.get("team"), dict):
-        team = row["team"]
+        team = row.get(f"{side}_team") or row.get(side)
+        fallback_name = row.get(f"{side}_team_name") or row.get(f"{side}_name") or "Unknown"
+        fallback_logo = row.get(f"{side}_team_logo") or ""
+    else:
+        team = row.get("team") if isinstance(row.get("team"), dict) else row
+        fallback_name = row.get("team_name") or row.get("name") or "Unknown"
+        fallback_logo = row.get("logo") or row.get("logo_url") or ""
+
     if isinstance(team, dict):
         name = str(
             team.get("name") or team.get("team_name") or team.get("short_name")
-            or row.get(f"{side}_team_name", "") if side else
-            team.get("name") or team.get("team_name") or team.get("short_name") or row.get("team_name") or row.get("name") or "Unknown"
+            or fallback_name
         )
-        team_id = str(team.get("id") or team.get("team_id") or row.get("team_id") or row.get("id") or "")
+        team_id = str(
+            team.get("id") or team.get("team_id")
+            or row.get(f"{side}_team_id") if side else
+            team.get("id") or team.get("team_id") or row.get("team_id") or ""
+        )
         logo = str(
             team.get("logo") or team.get("logo_url") or team.get("image")
-            or team.get("crest") or team.get("badge") or row.get(f"{side}_team_logo", "") if side else
-            team.get("logo") or team.get("logo_url") or team.get("image") or team.get("crest") or team.get("badge") or row.get("logo") or row.get("logo_url") or ""
+            or team.get("crest") or team.get("badge") or fallback_logo
         )
         return name, team_id, logo
-    if isinstance(team, str):
-        return team, "", ""
-    name = str(row.get(f"{side}_team_name") or row.get(f"{side}_name") or "Unknown") if side else str(row.get("team_name") or row.get("name") or "Unknown")
-    logo = str(row.get(f"{side}_team_logo") or "") if side else str(row.get("logo") or row.get("logo_url") or "")
-    return name, "", logo
-
+    if isinstance(team, str) and team:
+        return team, str(row.get(f"{side}_team_id") or "") if side else str(row.get("team_id") or ""), fallback_logo
+    return str(fallback_name), str(row.get(f"{side}_team_id") or "") if side else str(row.get("team_id") or ""), fallback_logo
 
 def _paste_team_logo(image: Image.Image, url: str, team_id: str, x: int, y: int, size: int = 54):
     if not url:
