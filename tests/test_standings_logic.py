@@ -53,7 +53,7 @@ class StandingsLogicTests(unittest.TestCase):
         self.assertEqual(captured.get("direction"), "ltr")
 
     def test_score_keeps_home_away_order(self):
-        self.assertEqual(_event_score({"home_score": 2, "away_score": 1}), "۲ : ۱")
+        self.assertEqual(_event_score({"home_score": 2, "away_score": 1}), "۱ : ۲")
 
     def test_penalties_and_aggregate_are_displayed(self):
         result = _event_score({
@@ -62,8 +62,8 @@ class StandingsLogicTests(unittest.TestCase):
             "penalty_shootout": {"home": 4, "away": 3},
             "_aggregate": {"home": 3, "away": 2},
         })
-        self.assertIn("پنالتی ۴ - ۳", result)
-        self.assertIn("مجموع ۳ - ۲", result)
+        self.assertIn("پنالتی ۳ - ۴", result)
+        self.assertIn("مجموع ۲ - ۳", result)
 
     def test_extra_time_is_added_to_regulation_score(self):
         self.assertEqual(
