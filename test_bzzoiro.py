@@ -532,12 +532,16 @@ def main() -> int:
                 season = resolve_season(league)
                 stage_summaries = []
                 for stage in stage_list(season):
-                    if is_league_phase(stage):
+                    if is_league_phase(stage) or skip_stage(stage, "uefa"):
                         continue
                     slug = stage.get("stage")
                     if not slug:
                         continue
                     events = fetch_stage_events(league, season, stage)
+                    events = enrich_knockout_events(league, stage, events)
+                    translated_stage = stage_fa(str(stage.get("stage_name") or slug))
+                    for event in events:
+                        event["_round_fa"] = stage_fa(str(stage.get("stage_name") or slug), str(event.get("round_label") or ""))
                     stage_summaries.append({
                         "stage": slug,
                         "stage_name": stage.get("stage_name"),
@@ -546,8 +550,9 @@ def main() -> int:
                     if events:
                         safe_stage = re.sub(r"[^A-Za-z0-9_-]+", "_", str(slug)).strip("_") or "stage"
                         output = ARTIFACTS / "posters" / f"{safe_stage}_{league.get('id')}.jpg"
-                        for poster in render_stage(spec["name"], str(season.get("name") or ""), str(stage.get("stage_name") or slug), events, output):
-                            send_photo(poster, f"🏆 {spec['name']} | {stage.get('stage_name') or slug}", TG_TOKEN, TG_CHAT)
+                        competition_fa_name = competition_fa(spec["name"])
+                        for poster in render_stage(competition_fa_name, persian_digits(season.get("name") or ""), translated_stage, events, output):
+                            send_photo(poster, f"🏆 {competition_fa_name} | {translated_stage} | نتایج مسابقات فصل {persian_digits(season.get('name') or '')}", TG_TOKEN, TG_CHAT)
                 matching_entry = next(
                     (item for item in reversed(report["competitions"]) if item.get("label") == spec["name"]),
                     None,
