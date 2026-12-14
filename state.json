@@ -8,6 +8,18 @@
     "table:6:1311:2026-12-13": "complete"
   },
   "deliveries": {
+    "stage:44:2240:round-8:v0cf5a1ae2f93": {
+      "competition": "France Coupe de France",
+      "fingerprint": "0cf5a1ae2f93a2add42fe8b23ed51c5a695722dec29f71cb6c84ab8cb150be40",
+      "league_id": "44",
+      "match_count": 47,
+      "reserved_at": "2026-12-14T08:56:40.858531+00:00",
+      "season_id": 2240,
+      "stage": "round-8",
+      "stage_name": "Round 8",
+      "status": "pending",
+      "type": "knockout_stage"
+    },
     "table:1:1058:2026-12-13:overall": {
       "competition": "England top division",
       "fingerprint": "a72c73d9cd05481e855e9a957bdcddaad9948c7a6e28890b1450380ba08ac3b7",
