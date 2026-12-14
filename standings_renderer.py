@@ -315,6 +315,12 @@ def _event_score(event: dict[str, Any]) -> str:
             home, away = pair
     if home is None or away is None:
         return "— : —"
+    extra = _pair(event.get("extra_time_score"))
+    if extra:
+        try:
+            home, away = int(home) + int(extra[0]), int(away) + int(extra[1])
+        except (TypeError, ValueError):
+            pass
     result = f"{home} : {away}"
     penalties = _pair(event.get("penalty_shootout") or event.get("penalty_score") or event.get("penalties"))
     if penalties:
