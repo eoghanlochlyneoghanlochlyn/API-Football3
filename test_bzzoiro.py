@@ -539,9 +539,7 @@ def main() -> int:
                         safe_stage = re.sub(r"[^A-Za-z0-9_-]+", "_", str(slug)).strip("_") or "stage"
                         output = ARTIFACTS / "posters" / f"{safe_stage}_{league.get('id')}.jpg"
                         competition_fa_name = competition_fa(label)
-                        round_names = sorted({event.get("_round_fa") for event in events if event.get("_round_fa")})
-                        round_caption = "، ".join(round_names) if round_names else translated_stage
-                        caption = f"🏆 {competition_fa_name} | مرحله: {translated_stage} | فصل {season_fa}\n🧠⚽️ @Hooshball"
+                         caption = f"🏆 {competition_fa_name} | مرحله: {translated_stage} | فصل {season_fa}\n🧠⚽️ @Hooshball"
                         for poster in render_stage(competition_fa_name, season_fa, translated_stage, events, output):
                             send_photo(poster, caption, TG_TOKEN, TG_CHAT)
                 entry["stage_results"] = stage_summaries
