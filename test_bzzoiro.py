@@ -14,6 +14,8 @@ from datetime import date
 
 import requests
 
+from standings_renderer import render_standings, render_stage, send_photo
+
 BASE = "https://sports.bzzoiro.com/api/v2"
 SEASON_START = date.fromisoformat(os.getenv("SEASON_START", "2025-07-01"))
 SEASON_END = date.fromisoformat(os.getenv("SEASON_END", "2026-07-31"))
@@ -25,11 +27,11 @@ ARTIFACTS.mkdir(exist_ok=True)
 
 # Search by country first; IDs are deliberately discovered at runtime.
 DOMESTIC = [
-    {"country": "England", "league": ["premier league"], "cup": ["fa cup"]},
-    {"country": "Spain", "league": ["laliga", "la liga", "primera division"], "cup": ["copa del rey"]},
-    {"country": "Italy", "league": ["serie a"], "cup": ["coppa italia"]},
-    {"country": "Germany", "league": ["bundesliga"], "cup": ["dfb pokal", "dfb-pokal"]},
-    {"country": "France", "league": ["ligue 1"], "cup": ["coupe de france"]},
+    {"country": "England", "league": ["premier league"], "cups": [("FA Cup", ["fa cup"]), ("EFL Cup", ["efl cup", "carabao cup", "league cup"])]},
+    {"country": "Spain", "league": ["laliga", "la liga", "primera division"], "cups": [("Copa del Rey", ["copa del rey"])]},
+    {"country": "Italy", "league": ["serie a"], "cups": [("Coppa Italia", ["coppa italia"])]},
+    {"country": "Germany", "league": ["bundesliga"], "cups": [("DFB-Pokal", ["dfb pokal", "dfb-pokal"])]},
+    {"country": "France", "league": ["ligue 1"], "cups": [("Coupe de France", ["coupe de france"])]},
 ]
 UEFA = [
     {"name": "Champions League", "aliases": ["uefa champions league", "champions league"]},
@@ -331,15 +333,23 @@ def main() -> int:
             header = f"{label} | {season.get('name')} | league_id={league.get('id')} season_id={season.get('id')}"
             if kind in ("domestic-league", "uefa"):
                 standings = fetch_standings(league, season)
-                # Keep only derived validation metadata in the artifact; do not archive raw API payloads.
-                table = table_text(standings)
-                entry["standings_row_count"] = sum(len(rows) for _, rows in extract_rows(standings))
-                telegram_send(f"{header}\n\n{table}")
+                groups = extract_rows(standings)
+                entry["standings_row_count"] = sum(len(rows) for _, rows in groups)
+                entry["standings_groups"] = [
+                    {"group": group_name, "row_count": len(rows)}
+                    for group_name, rows in groups
+                ]
+                if not groups:
+                    raise BzzoiroError("Standings endpoint returned no recognizable table rows.")
+                for group_index, (group_name, rows) in enumerate(groups, start=1):
+                    safe_group = re.sub(r"[^A-Za-z0-9_-]+", "_", group_name).strip("_") or str(group_index)
+                    output = ARTIFACTS / "posters" / f"{safe_group}_{league.get('id')}.jpg"
+                    poster = render_standings(label, str(season.get("name") or ""), group_name, rows, output)
+                    send_photo(poster, f"📊 {label} | {group_name}", TG_TOKEN, TG_CHAT)
+                entry["standings_posters_sent"] = len(groups)
             else:
                 stage_summaries = []
                 for stage in stage_list(season):
-                    if kind == "uefa" and is_league_phase(stage):
-                        continue
                     slug = stage.get("stage")
                     if not slug:
                         continue
@@ -350,11 +360,12 @@ def main() -> int:
                         "event_count": len(events),
                     })
                     if events:
-                        body = "\n".join(event_result(e) for e in events)
-                        telegram_send(f"{label} | {season.get('name')}\n{stage.get('stage_name') or slug}\n\n{body}")
-                    else:
-                        telegram_send(f"{label} | {season.get('name')}\n{stage.get('stage_name') or slug}\n\nNo events returned for this stage.")
+                        safe_stage = re.sub(r"[^A-Za-z0-9_-]+", "_", str(slug)).strip("_") or "stage"
+                        output = ARTIFACTS / "posters" / f"{safe_stage}_{league.get('id')}.jpg"
+                        for poster in render_stage(label, str(season.get("name") or ""), str(stage.get("stage_name") or slug), events, output):
+                            send_photo(poster, f"🏆 {label} | {stage.get('stage_name') or slug}", TG_TOKEN, TG_CHAT)
                 entry["stage_results"] = stage_summaries
+                entry["stage_posters_sent"] = sum(1 for stage in stage_summaries if stage["event_count"] > 0)
         except Exception as exc:
             report["errors"].append(f"{label}: {type(exc).__name__}: {exc}")
             print(f"[ERROR] {label}: {exc}", file=sys.stderr)
@@ -367,9 +378,10 @@ def main() -> int:
             report["errors"].append(f"{spec['country']} league directory: {exc}")
             continue
         league = match_league(country_leagues, spec["league"])
-        cup = match_league(country_leagues, spec["cup"])
         process(f"{spec['country']} top division", league, "domestic-league")
-        process(f"{spec['country']} domestic cup", cup, "domestic-cup")
+        for cup_label, cup_aliases in spec["cups"]:
+            cup = match_league(country_leagues, cup_aliases)
+            process(f"{spec['country']} {cup_label}", cup, "domestic-cup")
 
     # UEFA competitions are often listed under a European confederation rather than a country.
     try:
@@ -397,8 +409,11 @@ def main() -> int:
                         "stage_name": stage.get("stage_name"),
                         "event_count": len(events),
                     })
-                    body = "\n".join(event_result(e) for e in events) if events else "No events returned for this stage."
-                    telegram_send(f"{spec['name']} | {season.get('name')}\n{stage.get('stage_name') or slug}\n\n{body}")
+                    if events:
+                        safe_stage = re.sub(r"[^A-Za-z0-9_-]+", "_", str(slug)).strip("_") or "stage"
+                        output = ARTIFACTS / "posters" / f"{safe_stage}_{league.get('id')}.jpg"
+                        for poster in render_stage(spec["name"], str(season.get("name") or ""), str(stage.get("stage_name") or slug), events, output):
+                            send_photo(poster, f"🏆 {spec['name']} | {stage.get('stage_name') or slug}", TG_TOKEN, TG_CHAT)
                 matching_entry = next(
                     (item for item in reversed(report["competitions"]) if item.get("label") == spec["name"]),
                     None,
