@@ -1,0 +1,72 @@
+import unittest
+from unittest.mock import patch
+
+import test_bzzoiro
+from standings_renderer import _event_score
+from translations import competition_fa, stage_fa
+
+
+class StandingsLogicTests(unittest.TestCase):
+    def test_competition_names_are_persian(self):
+        self.assertEqual(competition_fa("England FA Cup"), "جام حذفی انگلیس")
+        self.assertEqual(competition_fa("Champions League"), "لیگ قهرمانان اروپا")
+
+    def test_round_names_are_persian(self):
+        self.assertEqual(stage_fa("Quarterfinals"), "یک‌چهارم نهایی")
+        self.assertEqual(stage_fa("Round 2"), "دور دوم")
+        self.assertEqual(stage_fa("League phase", "League phase · Matchday 3"), "هفته ۳ مرحله لیگ")
+
+    def test_early_domestic_cup_rounds_are_skipped(self):
+        self.assertTrue(test_bzzoiro.skip_stage({"stage": "preliminary", "stage_name": "Preliminary"}, "domestic-cup"))
+        self.assertTrue(test_bzzoiro.skip_stage({"stage": "round-1", "stage_name": "Round 1"}, "domestic-cup"))
+        self.assertFalse(test_bzzoiro.skip_stage({"stage": "round-2", "stage_name": "Round 2"}, "domestic-cup"))
+
+    def test_uefa_qualifying_and_playoff_are_skipped(self):
+        self.assertTrue(test_bzzoiro.skip_stage({"stage": "qualification-round-2"}, "uefa"))
+        self.assertTrue(test_bzzoiro.skip_stage({"stage": "playoff-round"}, "uefa"))
+        self.assertFalse(test_bzzoiro.skip_stage({"stage": "round-of-16"}, "uefa"))
+
+    def test_score_keeps_home_away_order(self):
+        self.assertEqual(_event_score({"home_score": 2, "away_score": 1}), "۲ : ۱")
+
+    def test_penalties_and_aggregate_are_displayed(self):
+        result = _event_score({
+            "home_score": 1,
+            "away_score": 1,
+            "penalty_shootout": {"home": 4, "away": 3},
+            "_aggregate": {"home": 3, "away": 2},
+        })
+        self.assertIn("پنالتی ۴ - ۳", result)
+        self.assertIn("مجموع ۳ - ۲", result)
+
+    def test_extra_time_is_added_to_regulation_score(self):
+        self.assertEqual(
+            test_bzzoiro.score_pair({
+                "home_score": 1,
+                "away_score": 1,
+                "extra_time_score": {"home": 1, "away": 0},
+            }),
+            (2, 1),
+        )
+
+    def test_two_leg_aggregate_respects_team_identity(self):
+        first = {
+            "id": 101, "home_team_id": 10, "away_team_id": 20,
+            "home_score": 1, "away_score": 0,
+        }
+        second = {
+            "id": 102, "home_team_id": 20, "away_team_id": 10,
+            "home_score": 1, "away_score": 1, "previous_leg_event_id": 101,
+        }
+        details = {101: first, 102: second}
+        with patch.object(test_bzzoiro, "api_get", side_effect=lambda path: details[int(path.split("/")[-1])]):
+            enriched = test_bzzoiro.enrich_knockout_events(
+                {"id": 1}, {"stage": "semifinals"}, [first, second]
+            )
+        self.assertEqual(enriched[0]["_leg_label"], "بازی رفت")
+        self.assertEqual(enriched[1]["_leg_label"], "بازی برگشت")
+        self.assertEqual(enriched[1]["_aggregate"], {"home": 1, "away": 2})
+
+
+if __name__ == "__main__":
+    unittest.main()
