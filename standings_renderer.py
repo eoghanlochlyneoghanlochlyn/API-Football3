@@ -235,21 +235,14 @@ def render_standings(
         raise ValueError(f"No rows to render for {competition} / {group_name}")
     row_h = 78
     legend = [z for z in (zones or []) if isinstance(z, dict)]
-    height = max(760, 350 + len(rows) * row_h + 130)
+    legend_rows = (len(legend) + 3) // 4
+    legend_height = 64 + legend_rows * 42 if legend else 0
+    height = max(760, 310 + len(rows) * row_h + legend_height + 150)
     image = Image.new("RGBA", (WIDTH, height), BG)
     draw = _header(image, f"جدول {competition}", f"{persian_digits(season)}  •  {group_name}" if group_name else persian_digits(season))
-    if legend:
-        legend_x, legend_y = WIDTH - 100, 244
-        for zone in legend:
-            color = _zone_color({"zone": zone}) or ZONE_COLORS["other"]
-            _draw(draw, (legend_x, legend_y), _zone_label(zone), 18, TEXT, False, "ra")
-            draw.ellipse((legend_x - 190, legend_y - 8, legend_x - 174, legend_y + 8), fill=color)
-            legend_x -= 240
-            if legend_x < 220:
-                break
 
     x0, x1 = 76, WIDTH - 76
-    top = 278 if legend else 258
+    top = 258
     columns = [
         ("rank", "#", 82), ("team", "TEAM", 520), ("played", "P", 100),
         ("won", "W", 100), ("drawn", "D", 100), ("lost", "L", 100),
@@ -308,6 +301,16 @@ def render_standings(
                 _draw(draw, (cx, y + row_h / 2 - 4), _value(row, "pts", "points", "total_points"), 26, ACCENT, True)
             x += width
         y += row_h
+    if legend:
+        legend_top = y + 8
+        _draw(draw, (WIDTH // 2, legend_top + 12), "راهنمای رنگ محدوده‌ها", 21, MUTED, True)
+        for index, zone in enumerate(legend):
+            row_index, col_index = divmod(index, 4)
+            right = WIDTH - 90 - col_index * 360
+            center_y = legend_top + 52 + row_index * 42
+            color = _zone_color({"zone": zone}) or ZONE_COLORS["other"]
+            _draw(draw, (right - 28, center_y), _zone_label(zone), 18, TEXT, False, "ra")
+            draw.ellipse((right - 260, center_y - 8, right - 244, center_y + 8), fill=color)
     _footer(draw, height)
     output.parent.mkdir(parents=True, exist_ok=True)
     image.convert("RGB").save(output, quality=94)
@@ -372,11 +375,11 @@ def render_stage(
             _rounded(draw, (76, y, WIDTH - 76, y + row_h - 10), PANEL if index % 2 == 0 else PANEL_ALT, radius=18)
             home, home_id, home_logo = _team_parts(event, "home")
             away, away_id, away_logo = _team_parts(event, "away")
-            # Home team is on the left so the conventional home-away score reads left to right.
-            _paste_team_logo(image, home_logo, home_id, 260, y + 50, 62)
-            _paste_team_logo(image, away_logo, away_id, WIDTH - 260, y + 50, 62)
-            _draw(draw, (315, y + 50), home[:28], 29, TEXT, True, "lm")
-            _draw(draw, (WIDTH - 315, y + 50), away[:28], 29, TEXT, True, "rm")
+            # Persian poster reading order: home team on the right, away team on the left.
+            _paste_team_logo(image, home_logo, home_id, WIDTH - 260, y + 50, 62)
+            _paste_team_logo(image, away_logo, away_id, 260, y + 50, 62)
+            _draw(draw, (WIDTH - 315, y + 50), home[:28], 29, TEXT, True, "rm")
+            _draw(draw, (315, y + 50), away[:28], 29, TEXT, True, "lm")
             _draw(draw, (WIDTH // 2, y + 47), _event_score(event), 30, ACCENT, True)
             detail_parts = []
             if event.get("_leg_label"):
