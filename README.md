@@ -58,4 +58,4 @@ Install requirements, set the three environment variables above, then run:
 
 ## Data-use note
 
-Check Bzzoiro's current data licence before publishing tables and match results to a public Telegram channel. API access does not automatically grant redistribution rights.
+Bzzoiro's current v4.0 licence (effective 1 October 2026) allows display within your own applications, websites and dashboards, but separately prohibits redistributing raw data in whole or substantial part as a standalone dataset, feed or database. It does not expressly settle whether a public Telegram channel is covered by the permitted display use. Obtain written confirmation from Bzzoiro before enabling public-channel publication. API access alone is not permission to redistribute the data.
