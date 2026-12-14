@@ -1,0 +1,20 @@
+{
+  "bootstrap_completed": false,
+  "daily_checks": {},
+  "deliveries": {
+    "table:1:1058:2026-12-13:overall": {
+      "competition": "England top division",
+      "fingerprint": "a72c73d9cd05481e855e9a957bdcddaad9948c7a6e28890b1450380ba08ac3b7",
+      "group": "Overall",
+      "league_id": "1",
+      "local_date": "2026-12-13",
+      "match_count": 5,
+      "reserved_at": "2026-12-14T09:05:40.054494+00:00",
+      "season_id": "1058",
+      "status": "pending",
+      "type": "league_table"
+    }
+  },
+  "last_sent": {},
+  "version": 1
+}
