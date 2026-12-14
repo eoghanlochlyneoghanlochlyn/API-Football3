@@ -1,6 +1,8 @@
 {
   "bootstrap_completed": false,
-  "daily_checks": {},
+  "daily_checks": {
+    "table:1:1058:2026-12-13": "complete"
+  },
   "deliveries": {
     "table:1:1058:2026-12-13:overall": {
       "competition": "England top division",
