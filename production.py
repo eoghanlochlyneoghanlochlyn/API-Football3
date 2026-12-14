@@ -109,6 +109,9 @@ def send_if_changed(state,report,key,last_key,value_hash,metadata,posters,captio
 def process_league_day(league,season,label,day,state,report):
     lid,sid,date_key=str(league["id"]),str(season["id"]),day.isoformat()
     prefix=f"table:{lid}:{sid}:{date_key}"
+    if state.get("daily_checks",{}).get(prefix) == "complete":
+        log(report,prefix,"skipped","بررسی جدول این رقابت برای این روز قبلاً تکمیل شده است.")
+        return
     matches=events_for_local_day(league,season,day)
     if not matches:
         log(report,prefix,"not_due","برای این روز مسابقه‌ای ثبت نشده است."); return
@@ -139,6 +142,10 @@ def process_league_day(league,season,label,day,state,report):
         send_if_changed(state,report,delivery_key,f"table:{lid}:{sid}:{gkey}",value_hash,
             {"type":"league_table","competition":label,"league_id":lid,"season_id":sid,
              "local_date":date_key,"group":group,"match_count":len(matches)},[poster],caption)
+    state.setdefault("daily_checks",{})[prefix] = "complete"
+    save_state(state)
+    persist_state_to_github()
+    log(report,prefix,"complete","بررسی روزانه همه گروه‌های جدول به پایان رسید.")
 
 def process_stages(league,season,label,kind,state,report):
     comp,sfa=competition_fa(label),season_fa(season)
