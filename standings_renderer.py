@@ -183,12 +183,34 @@ def _value(row: dict[str, Any], *keys: str, default="—"):
     return default
 
 
+
+
+def _zone_color(row: dict[str, Any]) -> str | None:
+    zone = row.get("zone")
+    if not isinstance(zone, dict):
+        return None
+    supplied = zone.get("color") or zone.get("colour") or zone.get("hex") or zone.get("color_hex")
+    if isinstance(supplied, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", supplied):
+        return supplied
+    return ZONE_COLORS.get(str(zone.get("type") or "").lower())
+
+
+def _zone_label(zone: dict[str, Any]) -> str:
+    kind = str(zone.get("type") or "").lower()
+    label = str(zone.get("label") or "")
+    if kind == "qualification":
+        labels = {"champions league": "سهمیه لیگ قهرمانان", "europa league": "سهمیه لیگ اروپا", "conference league": "سهمیه لیگ کنفرانس"}
+        return labels.get(label.lower(), "سهمیه اروپایی")
+    return {"promotion": "صعود مستقیم", "playoff": "پلی‌آف صعود", "relegation": "محدوده سقوط", "other": label or "سایر"}.get(kind, label or kind)
+
+
 def render_standings(
     competition: str,
     season: str,
     group_name: str,
     rows: list[dict[str, Any]],
     output: Path,
+    zones: list[dict[str, Any]] | None = None,
 ) -> Path:
     if not rows:
         raise ValueError(f"No rows to render for {competition} / {group_name}")
