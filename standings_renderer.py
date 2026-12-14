@@ -96,6 +96,8 @@ def _download_image(url: str, path: Path) -> Image.Image | None:
                 return None
             path.write_bytes(response.content)
         with Image.open(path) as source:
+            if source.width <= 1 or source.height <= 1:
+                return None
             return source.convert("RGBA")
     except Exception as exc:
         print(f"[RENDER] Image unavailable ({url}): {exc}")
@@ -131,11 +133,17 @@ def _team_parts(row: dict[str, Any], side: str | None = None) -> tuple[str, str,
             team.get("logo") or team.get("logo_url") or team.get("image")
             or team.get("crest") or team.get("badge") or fallback_logo
         )
+        if not logo and team_id.isdigit():
+            logo = f"https://sports.bzzoiro.com/img/team/{team_id}/?bg=transparent"
         return name, team_id, logo
     fallback_id = row.get(f"{side}_team_id") if side else row.get("team_id")
+    team_id = str(fallback_id or "")
+    logo = fallback_logo
+    if not logo and team_id.isdigit():
+        logo = f"https://sports.bzzoiro.com/img/team/{team_id}/?bg=transparent"
     if isinstance(team, str) and team:
-        return team, str(fallback_id or ""), fallback_logo
-    return str(fallback_name), str(fallback_id or ""), fallback_logo
+        return team, team_id, logo
+    return str(fallback_name), team_id, logo
 
 def _paste_team_logo(image: Image.Image, url: str, team_id: str, x: int, y: int, size: int = 54):
     if not url:
