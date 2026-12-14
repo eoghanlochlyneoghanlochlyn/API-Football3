@@ -19,6 +19,7 @@ MUTED = "#A9B6C8"
 ACCENT = "#42C7A5"
 LINE = "#26364B"
 ZONE_COLORS = {"qualification": "#238B70", "promotion": "#2878B5", "playoff": "#B9852D", "relegation": "#B84A5A", "other": "#66758A"}
+ZONE_KEY_COLORS = {"cl": "#238B70", "ucl": "#238B70", "elq": "#2878B5", "uel": "#2878B5", "ecl": "#8A63C7", "uecl": "#8A63C7", "rel": "#B84A5A", "promo": "#2878B5"}
 LOGO_URL = "https://raw.githubusercontent.com/eoghanlochlyneoghanlochlyn/API-Football/main/src/assets/hooshball_logo.jpg"
 FONT_URLS = {
     "regular": "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-Regular.ttf",
@@ -192,6 +193,9 @@ def _zone_color(row: dict[str, Any]) -> str | None:
     supplied = zone.get("color") or zone.get("colour") or zone.get("hex") or zone.get("color_hex")
     if isinstance(supplied, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", supplied):
         return supplied
+    key_color = ZONE_KEY_COLORS.get(str(zone.get("key") or "").lower())
+    if key_color:
+        return key_color
     return ZONE_COLORS.get(str(zone.get("type") or "").lower())
 
 
@@ -199,8 +203,14 @@ def _zone_label(zone: dict[str, Any]) -> str:
     kind = str(zone.get("type") or "").lower()
     label = str(zone.get("label") or "")
     if kind == "qualification":
-        labels = {"champions league": "سهمیه لیگ قهرمانان", "europa league": "سهمیه لیگ اروپا", "conference league": "سهمیه لیگ کنفرانس"}
-        return labels.get(label.lower(), "سهمیه اروپایی")
+        lowered = label.lower()
+        if "champions league" in lowered:
+            return "سهمیه لیگ قهرمانان"
+        if "conference league" in lowered:
+            return "سهمیه لیگ کنفرانس"
+        if "europa league" in lowered:
+            return "سهمیه لیگ اروپا"
+        return "سهمیه اروپایی"
     return {"promotion": "صعود مستقیم", "playoff": "پلی‌آف صعود", "relegation": "محدوده سقوط", "other": label or "سایر"}.get(kind, label or kind)
 
 
