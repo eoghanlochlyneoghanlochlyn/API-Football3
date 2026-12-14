@@ -59,7 +59,7 @@ class StandingsLogicTests(unittest.TestCase):
             "home_score": 1, "away_score": 1, "previous_leg_event_id": 101,
         }
         details = {101: first, 102: second}
-        with patch.object(test_bzzoiro, "api_get", side_effect=lambda path: details[int(path.split("/")[-1])]):
+        with patch.object(test_bzzoiro, "api_get", side_effect=lambda path: details[int(path.strip("/").split("/")[-1])]):
             enriched = test_bzzoiro.enrich_knockout_events(
                 {"id": 1}, {"stage": "semifinals"}, [first, second]
             )
