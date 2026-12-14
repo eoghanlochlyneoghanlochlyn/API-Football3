@@ -27,8 +27,10 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Validate Python syntax
-        run: python -m py_compile test_bzzoiro.py standings_renderer.py
+      - name: Validate Python syntax and regression tests
+        run: |
+          python -m py_compile test_bzzoiro.py standings_renderer.py translations.py tests/test_standings_logic.py
+          python -m unittest discover -s tests -v
 
       - name: Collect standings and knockout stages, then send posters to Telegram
         env:
