@@ -1,0 +1,36 @@
+# Bzzoiro standings & cups test
+
+A one-off GitHub Actions test for the 2025/26 season. It discovers competition and season IDs from Bzzoiro instead of hardcoding IDs, then sends the collected results to Telegram.
+
+## Coverage
+
+- League tables: Premier League, La Liga, Serie A, Bundesliga, Ligue 1
+- Domestic cup knockout results: FA Cup, Copa del Rey, Coppa Italia, DFB-Pokal, Coupe de France
+- UEFA league-phase tables: Champions League, Europa League, Conference League
+- UEFA knockout/qualifying stages: every published season stage except the league phase
+
+## GitHub Actions secrets
+
+Configure these repository secrets before running:
+
+- `BZZOIRO_API_KEY`
+- `TELEGRAM_BOT_TOKEN`
+- `TELEGRAM_CHAT_ID`
+
+Run **Bzzoiro season tables test** manually from Actions. The workflow does not run on a schedule and sends messages to the configured Telegram chat/channel.
+
+## Important data-use note
+
+Bzzoiro's current data licence permits display in your own applications and dashboards, but prohibits redistributing raw data in whole or substantial part as a standalone dataset/feed/database. A public Telegram post containing full raw standings or extensive match data may fall into that prohibited category. Confirm that your intended Telegram publication is permitted before using this as a production publisher. This workflow is a test harness; it does not claim that public redistribution is licensed.
+
+## Local run
+
+```bash
+pip install -r requirements.txt
+export BZZOIRO_API_KEY="..."
+export TELEGRAM_BOT_TOKEN="..."
+export TELEGRAM_CHAT_ID="..."
+python test_bzzoiro.py
+```
+
+The script writes `artifacts/test_report.json` and `artifacts/test_report.md` before sending Telegram messages.
