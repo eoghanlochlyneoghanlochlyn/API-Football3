@@ -455,6 +455,7 @@ def main() -> int:
             }
             # Record the resolved competition even if Telegram delivery later fails.
             report["competitions"].append(entry)
+            season_fa = persian_digits(f"{SEASON_START.year}/{SEASON_END.year}")
             header = f"{label} | {season.get('name')} | league_id={league.get('id')} season_id={season.get('id')}"
             if kind in ("domestic-league", "uefa"):
                 standings = fetch_standings(league, season)
@@ -475,13 +476,13 @@ def main() -> int:
                     competition_fa_name = competition_fa(label)
                     poster = render_standings(
                         competition_fa_name,
-                        str(season.get("name") or ""),
+                        season_fa,
                         group_fa,
                         rows,
                         output,
                         zones=zones_for_group(standings, group_name),
                     )
-                    caption = f"📊 جدول {competition_fa_name} | {group_fa} | فصل {persian_digits(season.get('name') or '')}"
+                    caption = f"📊 جدول {competition_fa_name} | {group_fa} | فصل {season_fa}"
                     send_photo(poster, caption, TG_TOKEN, TG_CHAT)
                 entry["standings_posters_sent"] = len(groups)
             else:
@@ -504,8 +505,11 @@ def main() -> int:
                         safe_stage = re.sub(r"[^A-Za-z0-9_-]+", "_", str(slug)).strip("_") or "stage"
                         output = ARTIFACTS / "posters" / f"{safe_stage}_{league.get('id')}.jpg"
                         competition_fa_name = competition_fa(label)
-                        for poster in render_stage(competition_fa_name, persian_digits(season.get("name") or ""), translated_stage, events, output):
-                            send_photo(poster, f"🏆 {competition_fa_name} | {translated_stage} | نتایج مسابقات فصل {persian_digits(season.get('name') or '')}", TG_TOKEN, TG_CHAT)
+                        round_names = sorted({event.get("_round_fa") for event in events if event.get("_round_fa")})
+                        round_caption = "، ".join(round_names) if round_names else translated_stage
+                        caption = f"🏆 {competition_fa_name} | راند: {round_caption} | مرحله: {translated_stage} | فصل {season_fa}"
+                        for poster in render_stage(competition_fa_name, season_fa, translated_stage, events, output):
+                            send_photo(poster, caption, TG_TOKEN, TG_CHAT)
                 entry["stage_results"] = stage_summaries
                 entry["stage_posters_sent"] = sum((stage["event_count"] + 9) // 10 for stage in stage_summaries if stage["event_count"] > 0)
         except Exception as exc:
@@ -559,8 +563,11 @@ def main() -> int:
                         safe_stage = re.sub(r"[^A-Za-z0-9_-]+", "_", str(slug)).strip("_") or "stage"
                         output = ARTIFACTS / "posters" / f"{safe_stage}_{league.get('id')}.jpg"
                         competition_fa_name = competition_fa(spec["name"])
-                        for poster in render_stage(competition_fa_name, persian_digits(season.get("name") or ""), translated_stage, events, output):
-                            send_photo(poster, f"🏆 {competition_fa_name} | {translated_stage} | نتایج مسابقات فصل {persian_digits(season.get('name') or '')}", TG_TOKEN, TG_CHAT)
+                        round_names = sorted({event.get("_round_fa") for event in events if event.get("_round_fa")})
+                        round_caption = "، ".join(round_names) if round_names else translated_stage
+                        caption = f"🏆 {competition_fa_name} | راند: {round_caption} | مرحله: {translated_stage} | فصل {season_fa}"
+                        for poster in render_stage(competition_fa_name, season_fa, translated_stage, events, output):
+                            send_photo(poster, caption, TG_TOKEN, TG_CHAT)
                 matching_entry = next(
                     (item for item in reversed(report["competitions"]) if item.get("label") == spec["name"]),
                     None,
