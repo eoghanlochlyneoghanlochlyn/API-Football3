@@ -542,6 +542,7 @@ def main() -> int:
             # The league-phase table was already sent above.
             try:
                 season = resolve_season(league)
+                season_fa = persian_digits(f"{SEASON_START.year}/{SEASON_END.year}")
                 stage_summaries = []
                 for stage in stage_list(season):
                     if is_league_phase(stage) or skip_stage(stage, "uefa"):
