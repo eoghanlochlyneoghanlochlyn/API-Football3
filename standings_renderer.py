@@ -276,7 +276,7 @@ def render_stage(
     stage_name: str,
     events: list[dict[str, Any]],
     output: Path,
-) -> Path:
+) -> list[Path]:
     row_h = 112
     per_page = 10
     pages = [events[i:i + per_page] for i in range(0, len(events), per_page)] or [[]]
