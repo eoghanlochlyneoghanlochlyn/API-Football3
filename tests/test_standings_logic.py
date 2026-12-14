@@ -33,6 +33,7 @@ class StandingsLogicTests(unittest.TestCase):
         ]}
         self.assertTrue(test_bzzoiro.skip_stage(season["stages"][0], "uefa", season))
         self.assertTrue(test_bzzoiro.skip_stage(season["stages"][1], "uefa", season))
+        self.assertTrue(test_bzzoiro.skip_stage(season["stages"][2], "uefa", season))
         self.assertFalse(test_bzzoiro.skip_stage(season["stages"][3], "uefa", season))
         self.assertFalse(test_bzzoiro.skip_stage(season["stages"][4], "uefa", season))
 
