@@ -343,13 +343,16 @@ def _event_score(event: dict[str, Any]) -> str:
             home, away = int(home) + int(extra[0]), int(away) + int(extra[1])
         except (TypeError, ValueError):
             pass
-    result = f"{home} : {away}"
+    # Teams are arranged for Persian reading: home on the RIGHT, away on
+    # the LEFT. The score is drawn LTR, so put away's score first (left)
+    # and home's score second (right) to keep each number beside its team.
+    result = f"{away} : {home}"
     penalties = _pair(event.get("penalty_shootout") or event.get("penalty_score") or event.get("penalties"))
     if penalties:
-        result += f"  (پنالتی {penalties[0]} - {penalties[1]})"
+        result += f"  (پنالتی {penalties[1]} - {penalties[0]})"
     aggregate = _pair(event.get("_aggregate"))
     if aggregate:
-        result += f"  (مجموع {aggregate[0]} - {aggregate[1]})"
+        result += f"  (مجموع {aggregate[1]} - {aggregate[0]})"
     return persian_digits(result)
 
 
