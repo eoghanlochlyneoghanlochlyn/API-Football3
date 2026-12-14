@@ -57,7 +57,7 @@ class StandingsLogicTests(unittest.TestCase):
         self.assertEqual(captured["args"][2], "۱ : ۲")
         self.assertEqual(captured["kwargs"].get("direction"), "ltr")
 
-    def test_score_keeps_home_away_order(self):
+    def test_score_display_matches_rtl_team_order(self):
         self.assertEqual(_event_score({"home_score": 2, "away_score": 1}), "۱ : ۲")
 
     def test_penalties_and_aggregate_are_displayed(self):
