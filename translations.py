@@ -97,8 +97,12 @@ def stage_fa(name: str, round_label: str | None = None) -> str:
         match = re.search(r"(?:matchday|match day)\s*(\d+)", raw, re.I)
         if match:
             return f"هفته {persian_digits(match.group(1))} مرحله لیگ"
+        # Prefer exact, more-specific stage names before substring fallbacks.
         for key, value in _STAGE_EXACT.items():
-            if normalized == key or key in normalized:
+            if normalized == key:
+                return value
+        for key, value in _STAGE_EXACT.items():
+            if key in normalized:
                 return value
         match = re.fullmatch(r"round\s*(\d+)", normalized)
         if match:
