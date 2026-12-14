@@ -5,10 +5,10 @@ from pathlib import Path
 from typing import Any
 STATE_PATH = Path(os.getenv("STATE_PATH", "state.json"))
 def load_state() -> dict[str, Any]:
-    if not STATE_PATH.exists(): return {"version":1,"last_sent":{},"deliveries":{},"daily_checks":{}}
+    if not STATE_PATH.exists(): return {"version":1,"last_sent":{},"deliveries":{},"daily_checks":{},"bootstrap_completed":False}
     data=json.loads(STATE_PATH.read_text(encoding="utf-8"))
     if not isinstance(data,dict): raise RuntimeError("Delivery state must be a JSON object")
-    data.setdefault("version",1); data.setdefault("last_sent",{}); data.setdefault("deliveries",{}); data.setdefault("daily_checks",{})
+    data.setdefault("version",1); data.setdefault("last_sent",{}); data.setdefault("deliveries",{}); data.setdefault("daily_checks",{}); data.setdefault("bootstrap_completed",False)
     return data
 def save_state(state: dict[str, Any]) -> None:
     STATE_PATH.write_text(json.dumps(state,ensure_ascii=False,indent=2,sort_keys=True)+"\n",encoding="utf-8")
