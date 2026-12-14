@@ -295,17 +295,34 @@ def render_standings(
     return output
 
 
+def _pair(value: Any) -> tuple[Any, Any] | None:
+    if isinstance(value, dict):
+        home = value.get("home", value.get("home_score"))
+        away = value.get("away", value.get("away_score"))
+        if home is not None and away is not None:
+            return home, away
+    if isinstance(value, (list, tuple)) and len(value) >= 2:
+        return value[0], value[1]
+    return None
+
+
 def _event_score(event: dict[str, Any]) -> str:
     home = _value(event, "home_score", "home_goals", "score_home", default=None)
     away = _value(event, "away_score", "away_goals", "score_away", default=None)
     if home is None or away is None:
-        score = event.get("score")
-        if isinstance(score, dict):
-            home = score.get("home")
-            away = score.get("away")
+        pair = _pair(event.get("score"))
+        if pair:
+            home, away = pair
     if home is None or away is None:
         return "— : —"
-    return f"{home} : {away}"
+    result = f"{home} : {away}"
+    penalties = _pair(event.get("penalty_shootout") or event.get("penalty_score") or event.get("penalties"))
+    if penalties:
+        result += f"  (پنالتی {penalties[0]} - {penalties[1]})"
+    aggregate = _pair(event.get("_aggregate"))
+    if aggregate:
+        result += f"  (مجموع {aggregate[0]} - {aggregate[1]})"
+    return persian_digits(result)
 
 
 def render_stage(
@@ -330,14 +347,20 @@ def render_stage(
             _rounded(draw, (76, y, WIDTH - 76, y + row_h - 10), PANEL if index % 2 == 0 else PANEL_ALT, radius=18)
             home, home_id, home_logo = _team_parts(event, "home")
             away, away_id, away_logo = _team_parts(event, "away")
-            _paste_team_logo(image, home_logo, home_id, WIDTH - 260, y + 50, 62)
-            _paste_team_logo(image, away_logo, away_id, 260, y + 50, 62)
-            _draw(draw, (WIDTH - 315, y + 50), home[:28], 29, TEXT, True, "rm")
-            _draw(draw, (315, y + 50), away[:28], 29, TEXT, True, "lm")
-            _draw(draw, (WIDTH // 2, y + 47), _event_score(event), 36, ACCENT, True)
-            round_label = str(event.get("round_label") or event.get("round_name") or event.get("round_number") or "")
+            # Home team is on the left so the conventional home-away score reads left to right.
+            _paste_team_logo(image, home_logo, home_id, 260, y + 50, 62)
+            _paste_team_logo(image, away_logo, away_id, WIDTH - 260, y + 50, 62)
+            _draw(draw, (315, y + 50), home[:28], 29, TEXT, True, "lm")
+            _draw(draw, (WIDTH - 315, y + 50), away[:28], 29, TEXT, True, "rm")
+            _draw(draw, (WIDTH // 2, y + 47), _event_score(event), 30, ACCENT, True)
+            detail_parts = []
+            if event.get("_leg_label"):
+                detail_parts.append(str(event["_leg_label"]))
+            round_label = str(event.get("_round_fa") or event.get("round_label") or event.get("round_name") or event.get("round_number") or "")
             if round_label:
-                _draw(draw, (WIDTH // 2, y + 86), round_label, 18, MUTED)
+                detail_parts.append(round_label)
+            if detail_parts:
+                _draw(draw, (WIDTH // 2, y + 86), "  •  ".join(detail_parts), 18, MUTED)
             y += row_h
         _footer(draw, height)
         target = output if len(pages) == 1 else output.with_name(f"{output.stem}_p{page_index}{output.suffix}")
