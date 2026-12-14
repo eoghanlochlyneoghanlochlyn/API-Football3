@@ -268,7 +268,15 @@ def score_pair(event: dict[str, Any]) -> tuple[int, int] | None:
     try:
         if home is None or away is None:
             return None
-        return int(home), int(away)
+        home_value, away_value = int(home), int(away)
+        extra = event.get("extra_time_score")
+        if isinstance(extra, dict):
+            extra_home = extra.get("home", extra.get("home_score"))
+            extra_away = extra.get("away", extra.get("away_score"))
+            if extra_home is not None and extra_away is not None:
+                home_value += int(extra_home)
+                away_value += int(extra_away)
+        return home_value, away_value
     except (TypeError, ValueError):
         return None
 
