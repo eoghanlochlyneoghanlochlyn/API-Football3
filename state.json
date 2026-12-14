@@ -1,5 +1,5 @@
 {
-  "bootstrap_completed": false,
+  "bootstrap_completed": true,
   "daily_checks": {
     "table:1:1058:2026-12-13": "complete",
     "table:3:1307:2026-12-13": "complete",
