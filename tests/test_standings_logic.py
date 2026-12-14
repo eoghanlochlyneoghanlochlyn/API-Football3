@@ -46,11 +46,16 @@ class StandingsLogicTests(unittest.TestCase):
         self.assertGreater(home_logo_x, away_logo_x)
         self.assertGreater(home_text_x, away_text_x)
 
-    def test_score_is_rendered_left_to_right(self):
+    def test_score_is_rendered_away_left_home_right(self):
         captured = {}
-        with patch("standings_renderer._draw", side_effect=lambda *args, **kwargs: captured.update(kwargs)):
+        with patch(
+            "standings_renderer._draw",
+            side_effect=lambda *args, **kwargs: captured.update({"args": args, "kwargs": kwargs}),
+        ):
             _draw_score(object(), (800, 300), {"home_score": 2, "away_score": 1})
-        self.assertEqual(captured.get("direction"), "ltr")
+        # The LTR-rendered string puts away on the left and home on the right.
+        self.assertEqual(captured["args"][2], "۱ : ۲")
+        self.assertEqual(captured["kwargs"].get("direction"), "ltr")
 
     def test_score_keeps_home_away_order(self):
         self.assertEqual(_event_score({"home_score": 2, "away_score": 1}), "۱ : ۲")
