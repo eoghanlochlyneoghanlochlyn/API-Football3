@@ -82,6 +82,62 @@ def events_for_local_day(league,season,day):
 def events_for_stage(league,season,stage):
     return core.all_pages("events/",{"league_id":league["id"],"season_id":season["id"],"stage":stage["stage"],"limit":200})
 
+
+def _event_team_id(event, side):
+    return core.team_id(event, side)
+
+
+def _event_has_score(event):
+    return core.score_pair(event) is not None
+
+
+def _event_day_key(event):
+    value = event_datetime(event)
+    return value.date().isoformat() if value else None
+
+
+def prepare_stage_events(events):
+    """Remove only demonstrable superseded/duplicate fixtures; flag scoreless finished rows."""
+    by_id = {str(event.get("id")): event for event in events if event.get("id") is not None}
+    removed = {}
+    # An explicit replacement relationship is authoritative when the replacement
+    # is present in this same stage response.
+    for event in events:
+        replacement = event.get("replaced_by")
+        if replacement is not None and str(replacement) in by_id:
+            removed[str(event.get("id"))] = "explicit_replaced_by"
+
+    # Some feeds retain the original home/away order after a venue reversal.
+    # Only collapse a scoreless finished row into a scored reverse-fixture when
+    # both refer to the same teams on the same local date and neither is a leg
+    # in a linked two-leg tie.
+    scored = [e for e in events if _event_has_score(e) and status_of(e) == "finished"]
+    for event in events:
+        eid = str(event.get("id")) if event.get("id") is not None else None
+        if not eid or eid in removed or status_of(event) != "finished" or _event_has_score(event):
+            continue
+        if event.get("previous_leg_event_id") is not None:
+            continue
+        home, away = _event_team_id(event, "home"), _event_team_id(event, "away")
+        day = _event_day_key(event)
+        if not home or not away or not day:
+            continue
+        for candidate in scored:
+            cid = str(candidate.get("id")) if candidate.get("id") is not None else None
+            if not cid or cid == eid or candidate.get("previous_leg_event_id") is not None:
+                continue
+            if _event_day_key(candidate) != day:
+                continue
+            if (_event_team_id(candidate, "home"), _event_team_id(candidate, "away")) == (away, home):
+                removed[eid] = f"reverse_fixture_duplicate_of:{cid}"
+                break
+
+    kept = [event for event in events
+            if str(event.get("id")) not in removed]
+    unresolved = [event for event in kept
+                  if status_of(event) == "finished" and not _event_has_score(event)]
+    return kept, removed, unresolved
+
 def send_if_changed(state,report,key,last_key,value_hash,metadata,posters,caption):
     existing=state["deliveries"].get(key)
     pending_keys=[k for k,v in state["deliveries"].items()
@@ -152,10 +208,22 @@ def process_stages(league,season,label,kind,state,report):
     for stage in core.stage_list(season):
         slug=stage.get("stage")
         if not slug or core.skip_stage(stage,kind,season): continue
-        matches=events_for_stage(league,season,stage)
+        raw_matches=events_for_stage(league,season,stage)
         key=f"stage:{league['id']}:{season['id']}:{slug}"
-        if not matches:
+        if not raw_matches:
             log(report,key,"not_due","برای این مرحله مسابقه‌ای ثبت نشده است."); continue
+        matches,removed,unresolved=prepare_stage_events(raw_matches)
+        if removed:
+            log(report,key,"deduplicated","رکوردهای جایگزین‌شده/تکراری پیش از ساخت پوستر حذف شدند.",
+                removed=[{"event_id":eid,"reason":reason} for eid,reason in sorted(removed.items())])
+        if unresolved:
+            log(report,key,"waiting","رکورد مسابقه با وضعیت پایان‌یافته اما بدون نتیجه معتبر وجود دارد؛ مرحله منتشر نمی‌شود.",
+                unresolved=[{"event_id":e.get("id"),"status":status_of(e),
+                             "date":e.get("event_date"),"home_team_id":_event_team_id(e,"home"),
+                             "away_team_id":_event_team_id(e,"away")} for e in unresolved])
+            continue
+        if not matches:
+            log(report,key,"not_due","پس از حذف رکوردهای جایگزین‌شده، مسابقه معتبری باقی نماند."); continue
         waiting=[e for e in matches if not terminal(e)]
         if waiting:
             counts={}
