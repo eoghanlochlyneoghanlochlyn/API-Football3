@@ -381,7 +381,12 @@ def main() -> int:
                     })
                     body = "\n".join(event_result(e) for e in events) if events else "No events returned for this stage."
                     telegram_send(f"{spec['name']} | {season.get('name')}\n{stage.get('stage_name') or slug}\n\n{body}")
-                report["competitions"][-1]["knockout_stages"] = stage_summaries
+                matching_entry = next(
+                    (item for item in reversed(report["competitions"]) if item.get("label") == spec["name"]),
+                    None,
+                )
+                if matching_entry is not None:
+                    matching_entry["knockout_stages"] = stage_summaries
             except Exception as exc:
                 report["errors"].append(f"{spec['name']} knockout stages: {exc}")
     except Exception as exc:
