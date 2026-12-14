@@ -56,6 +56,15 @@ def api_get(path: str, params: dict[str, Any] | None = None) -> Any:
                 params=params or {},
                 timeout=45,
             )
+            if response.status_code == 429 and attempt < 3:
+                retry_after = response.headers.get("Retry-After")
+                try:
+                    wait_seconds = max(1, int(retry_after)) if retry_after else 3 * (attempt + 1)
+                except ValueError:
+                    wait_seconds = 3 * (attempt + 1)
+                print(f"[BZZOIRO] Rate limited; waiting {wait_seconds}s.")
+                time.sleep(wait_seconds)
+                continue
             if response.status_code >= 500 and attempt < 3:
                 time.sleep(1.5 * (attempt + 1))
                 continue
