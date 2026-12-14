@@ -17,7 +17,7 @@ ARTIFACTS=Path("artifacts")
 POSTERS=ARTIFACTS/"posters"
 TOKEN=os.getenv("TELEGRAM_BOT_TOKEN","").strip()
 CHAT=os.getenv("TELEGRAM_CHAT_ID","").strip()
-TERMINAL={"finished","cancelled"}
+TERMINAL={"finished","cancelled","canceled"}
 
 def log(report,key,status,message,**extra):
     report["activity"].append({"at":datetime.now(LOCAL_TZ).isoformat(),"key":key,"status":status,"message":message,**extra})
