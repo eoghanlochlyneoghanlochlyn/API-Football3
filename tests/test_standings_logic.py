@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 import test_bzzoiro
-from standings_renderer import _event_score, _zone_color
+from standings_renderer import _event_score, _rtl_team_positions, _zone_color
 from translations import competition_fa, stage_fa
 
 
@@ -36,6 +36,11 @@ class StandingsLogicTests(unittest.TestCase):
         self.assertEqual(_zone_color({"zone": {"type": "promotion"}}), "#2878B5")
         self.assertEqual(_zone_color({"zone": {"type": "playoff"}}), "#B9852D")
         self.assertEqual(_zone_color({"zone": {"type": "promotion", "color": "#123456"}}), "#123456")
+
+    def test_home_team_is_on_right_for_rtl_reading(self):
+        home_logo_x, away_logo_x, home_text_x, away_text_x = _rtl_team_positions()
+        self.assertGreater(home_logo_x, away_logo_x)
+        self.assertGreater(home_text_x, away_text_x)
 
     def test_score_keeps_home_away_order(self):
         self.assertEqual(_event_score({"home_score": 2, "away_score": 1}), "۲ : ۱")
