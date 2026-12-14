@@ -17,7 +17,7 @@ Configure these repository secrets before running:
 - `TELEGRAM_BOT_TOKEN`
 - `TELEGRAM_CHAT_ID`
 
-Run **Bzzoiro season tables test** manually from Actions. The workflow does not run on a schedule and sends messages to the configured Telegram chat/channel.
+Run **Bzzoiro season tables test** manually from Actions. The workflow does not run on a schedule. For the first test, set `TELEGRAM_CHAT_ID` to a private test chat, not the public Hooshball channel.
 
 ## Important data-use note
 
