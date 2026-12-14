@@ -62,6 +62,18 @@
       "sent_at": "2026-12-14T08:52:00.373056+00:00",
       "status": "sent",
       "type": "league_table"
+    },
+    "table:6:1311:2026-12-13:overall": {
+      "competition": "France top division",
+      "fingerprint": "ba57ba297e8f604c5314bbf11c4a31ebbd26ad086de4c1d330dafbe28e845ad0",
+      "group": "Overall",
+      "league_id": "6",
+      "local_date": "2026-12-13",
+      "match_count": 3,
+      "reserved_at": "2026-12-14T08:52:08.699125+00:00",
+      "season_id": "1311",
+      "status": "pending",
+      "type": "league_table"
     }
   },
   "last_sent": {
