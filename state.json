@@ -44,6 +44,10 @@
       "baseline_at": "2026-12-14T12:36:03.617892+03:30",
       "fingerprint": "95b17b64390148201a109caf535781558eed8cdaa9943540650257d0309396f9"
     },
+    "stage:40:1092:round-4": {
+      "baseline_at": "2026-12-14T12:36:05.409846+03:30",
+      "fingerprint": "26669013f15ad0ff71718bc7ad0148720bde60c2fce843c14e5edcb5f42d3169"
+    },
     "table:1:1058:overall": {
       "fingerprint": "a72c73d9cd05481e855e9a957bdcddaad9948c7a6e28890b1450380ba08ac3b7",
       "sent_at": "2026-12-14T09:05:43.501794+00:00"
