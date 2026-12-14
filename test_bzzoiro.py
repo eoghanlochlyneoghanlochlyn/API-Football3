@@ -246,13 +246,37 @@ def fetch_stage_events(league: dict[str, Any], season: dict[str, Any], stage: di
 
 
 
-def skip_stage(stage: dict[str, Any], kind: str) -> bool:
+def skip_stage(stage: dict[str, Any], kind: str, season: dict[str, Any] | None = None) -> bool:
     slug = norm(str(stage.get("stage") or ""))
     name = norm(str(stage.get("stage_name") or ""))
     if kind == "domestic-cup":
-        return slug in {"preliminary", "preliminary round", "round 1", "first round"} or name in {"preliminary", "preliminary round", "round 1", "first round"}
+        return (
+            slug in {"preliminary", "preliminary round", "round 1", "first round"}
+            or name in {"preliminary", "preliminary round", "round 1", "first round"}
+        )
     if kind == "uefa":
-        return slug.startswith("qualification round") or slug.startswith("qualification") or slug in {"playoff round", "preliminary round"} or name.startswith("qualification") or name in {"playoff round", "preliminary round"}
+        stages = stage_list(season or {})
+        phase_index = next(
+            (i for i, item in enumerate(stages) if is_league_phase(item)),
+            None,
+        )
+        if phase_index is not None:
+            current_slug = str(stage.get("stage") or "")
+            current_index = next(
+                (i for i, item in enumerate(stages) if str(item.get("stage") or "") == current_slug),
+                None,
+            )
+            # Only stages before the league phase are excluded. The post-league
+            # playoff round is a real knockout stage and must be published.
+            return current_index is not None and current_index < phase_index
+        # If the season metadata has no league-phase marker, exclude only clearly
+        # named preliminary/qualification rounds; never blanket-skip playoffs.
+        return (
+            slug.startswith("qualification")
+            or name.startswith("qualification")
+            or slug.startswith("preliminary")
+            or name.startswith("preliminary")
+        )
     return False
 
 
@@ -300,7 +324,7 @@ def team_id(event: dict[str, Any], side: str) -> str | None:
 
 def enrich_knockout_events(league: dict[str, Any], stage: dict[str, Any], events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     slug = norm(str(stage.get("stage") or ""))
-    two_leg_candidates = {"round of 16", "quarterfinals", "semifinals", "playoff round"}
+    two_leg_candidates = {"round of 16", "quarterfinals", "quarter finals", "semifinals", "semi finals", "playoff", "playoffs", "playoff round", "knockout playoff", "knockout playoffs"}
     if slug not in two_leg_candidates:
         return events
 
@@ -499,7 +523,7 @@ def main() -> int:
                 stage_summaries = []
                 for stage in stage_list(season):
                     slug = stage.get("stage")
-                    if not slug or skip_stage(stage, kind):
+                    if not slug or skip_stage(stage, kind, season):
                         continue
                     events = fetch_stage_events(league, season, stage)
                     events = enrich_knockout_events(league, stage, events)
@@ -555,7 +579,7 @@ def main() -> int:
                 season_fa = persian_digits(f"{SEASON_START.year}/{SEASON_END.year}")
                 stage_summaries = []
                 for stage in stage_list(season):
-                    if is_league_phase(stage) or skip_stage(stage, "uefa"):
+                    if is_league_phase(stage) or skip_stage(stage, "uefa", season):
                         continue
                     slug = stage.get("stage")
                     if not slug:
