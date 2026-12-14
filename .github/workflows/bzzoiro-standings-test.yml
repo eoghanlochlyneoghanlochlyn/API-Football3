@@ -13,7 +13,7 @@ concurrency:
 jobs:
   test-and-send:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,7 +27,10 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Collect standings and knockout stages, then send to Telegram
+      - name: Validate Python syntax
+        run: python -m py_compile test_bzzoiro.py standings_renderer.py
+
+      - name: Collect standings and knockout stages, then send posters to Telegram
         env:
           BZZOIRO_API_KEY: ${{ secrets.BZZOIRO_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
