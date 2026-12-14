@@ -14,6 +14,7 @@ class StandingsLogicTests(unittest.TestCase):
     def test_round_names_are_persian(self):
         self.assertEqual(stage_fa("Quarterfinals"), "یک‌چهارم نهایی")
         self.assertEqual(stage_fa("Round 2"), "دور دوم")
+        self.assertEqual(stage_fa("Knockout phase play-offs"), "پلی‌آف حذفی")
         self.assertEqual(stage_fa("League phase", "League phase · Matchday 3"), "هفته ۳ مرحله لیگ")
 
     def test_early_domestic_cup_rounds_are_skipped(self):
