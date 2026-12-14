@@ -80,6 +80,11 @@ _STAGE_EXACT = {
     "league phase": "مرحله لیگ",
     "group stage": "مرحله گروهی",
     "playoff round": "مرحله پلی‌آف",
+    "play off round": "مرحله پلی‌آف",
+    "knockout playoff round": "پلی‌آف حذفی",
+    "knockout play off round": "پلی‌آف حذفی",
+    "knockout phase play offs": "پلی‌آف حذفی",
+    "knockout phase playoffs": "پلی‌آف حذفی",
 }
 
 
