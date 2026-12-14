@@ -212,13 +212,25 @@ def fetch_stage_events(league: dict[str, Any], season: dict[str, Any], stage: di
         "league_id": league["id"],
         "season_id": season["id"],
         "stage": stage["stage"],
+        "status": "finished",
         "limit": 200,
     })
 
 
 def event_result(event: dict[str, Any]) -> str:
-    home = event.get("home_team_name") or event.get("home_team") or "Home"
-    away = event.get("away_team_name") or event.get("away_team") or "Away"
+    def team_name(side: str) -> str:
+        value = event.get(f"{side}_team_name")
+        if isinstance(value, str) and value:
+            return value
+        team = event.get(f"{side}_team")
+        if isinstance(team, dict):
+            return str(team.get("name") or team.get("short_name") or side.title())
+        if isinstance(team, str) and team:
+            return team
+        return side.title()
+
+    home = team_name("home")
+    away = team_name("away")
     hs = event.get("home_score")
     aws = event.get("away_score")
     if hs is None or aws is None:
@@ -228,9 +240,9 @@ def event_result(event: dict[str, Any]) -> str:
         et = event.get("extra_time_score")
         pens = event.get("penalty_shootout")
         if et:
-            score += f" ET:{et}"
+            score += f" ET:{json.dumps(et, ensure_ascii=False) if isinstance(et, (dict, list)) else et}"
         if pens:
-            score += f" pens:{pens}"
+            score += f" pens:{json.dumps(pens, ensure_ascii=False) if isinstance(pens, (dict, list)) else pens}"
     round_label = event.get("round_label") or event.get("round_name") or ""
     if not round_label and event.get("round_number") is not None:
         round_label = f"Round {event['round_number']}"
