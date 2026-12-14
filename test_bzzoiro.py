@@ -461,8 +461,20 @@ def main() -> int:
                 for group_index, (group_name, rows) in enumerate(groups, start=1):
                     safe_group = re.sub(r"[^A-Za-z0-9_-]+", "_", group_name).strip("_") or str(group_index)
                     output = ARTIFACTS / "posters" / f"{safe_group}_{league.get('id')}.jpg"
-                    poster = render_standings(label, str(season.get("name") or ""), group_name, rows, output)
-                    send_photo(poster, f"📊 {label} | {group_name}", TG_TOKEN, TG_CHAT)
+                    group_fa = "جدول کلی" if group_name.lower() == "overall" else (
+                        f"گروه {group_name[-1]}" if group_name.lower().startswith("group ") else group_name
+                    )
+                    competition_fa_name = competition_fa(label)
+                    poster = render_standings(
+                        competition_fa_name,
+                        str(season.get("name") or ""),
+                        group_fa,
+                        rows,
+                        output,
+                        zones=zones_for_group(standings, group_name),
+                    )
+                    caption = f"📊 جدول {competition_fa_name} | {group_fa} | فصل {persian_digits(season.get('name') or '')}"
+                    send_photo(poster, caption, TG_TOKEN, TG_CHAT)
                 entry["standings_posters_sent"] = len(groups)
             else:
                 stage_summaries = []
