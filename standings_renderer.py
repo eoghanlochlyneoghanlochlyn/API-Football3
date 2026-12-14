@@ -8,6 +8,8 @@ from typing import Any
 import requests
 from PIL import Image, ImageDraw, ImageFont, features
 
+from translations import persian_digits
+
 WIDTH = 1600
 BG = "#0B1220"
 PANEL = "#121D2E"
@@ -16,6 +18,7 @@ TEXT = "#F4F7FB"
 MUTED = "#A9B6C8"
 ACCENT = "#42C7A5"
 LINE = "#26364B"
+ZONE_COLORS = {"qualification": "#238B70", "promotion": "#2878B5", "playoff": "#B9852D", "relegation": "#B84A5A", "other": "#66758A"}
 LOGO_URL = "https://raw.githubusercontent.com/eoghanlochlyneoghanlochlyn/API-Football/main/src/assets/hooshball_logo.jpg"
 FONT_URLS = {
     "regular": "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-Regular.ttf",
