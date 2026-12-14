@@ -8,6 +8,7 @@ class ProductionSchedulingTests(unittest.TestCase):
         self.assertEqual(production.status_of({"status":"FINISHED"}),"finished")
         self.assertTrue(production.terminal({"status":"finished"}))
         self.assertTrue(production.terminal({"status":"cancelled"}))
+        self.assertTrue(production.terminal({"status":"canceled"}))
         self.assertFalse(production.terminal({"status":"live"}))
         self.assertFalse(production.terminal({"status":"postponed"}))
         self.assertTrue(production.terminal({"status":"postponed","replaced_by":44}))
