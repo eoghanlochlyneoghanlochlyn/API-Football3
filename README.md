@@ -7,7 +7,11 @@ A one-off GitHub Actions test for the 2025/26 season. It discovers competition a
 - League tables: Premier League, La Liga, Serie A, Bundesliga, Ligue 1
 - Domestic cup knockout results: FA Cup and EFL Cup (Carabao Cup) in England, plus Copa del Rey, Coppa Italia, DFB-Pokal, and Coupe de France
 - UEFA league-phase tables: Champions League, Europa League, Conference League
-- UEFA knockout/qualifying stages: every published season stage except the league phase
+- UEFA knockout stages after the league phase; preliminary, qualification rounds, and pre-league-phase playoffs are excluded
+- Domestic cup rounds start after the preliminary and first rounds
+- Two-legged knockout ties show each leg separately; the second leg also shows the aggregate score and penalty shootout result when present
+- Persian competition, round, stage, season, and Telegram caption labels, using the project's shared translation values
+- Standings rows use the API's zone type (and any supplied zone color) to distinguish European qualification, promotion/playoff, and relegation places
 
 ## GitHub Actions secrets
 
@@ -33,4 +37,4 @@ export TELEGRAM_CHAT_ID="..."
 python test_bzzoiro.py
 ```
 
-The script writes `artifacts/test_report.json`, `artifacts/test_report.md`, and generated poster images under `artifacts/posters/`. Posters use the same dark navy/teal Hooshball visual identity as the existing football poster projects.
+The workflow runs syntax checks and regression tests before calling the API. The script writes `artifacts/test_report.json`, `artifacts/test_report.md`, and generated poster images under `artifacts/posters/`. Posters use the same dark navy/teal Hooshball visual identity as the existing football poster projects.
