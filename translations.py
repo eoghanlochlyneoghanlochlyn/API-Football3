@@ -12,6 +12,11 @@ def persian_digits(value: Any) -> str:
 
 _COMPETITIONS = {
     "premier league": "لیگ برتر انگلیس",
+    "england top division": "لیگ برتر انگلیس",
+    "spain top division": "لالیگا",
+    "italy top division": "سری آ ایتالیا",
+    "germany top division": "بوندسلیگا",
+    "france top division": "لیگ یک فرانسه",
     "fa cup": "جام حذفی انگلیس",
     "efl cup": "جام اتحادیه انگلیس",
     "carabao cup": "جام اتحادیه انگلیس",
@@ -45,7 +50,7 @@ def competition_fa(name: str, fallback: str | None = None) -> str:
     raw = str(name or "").strip()
     normalized = _norm(raw)
     for key, value in _COMPETITIONS.items():
-        if normalized == _norm(key) or normalized.startswith(_norm(key) + " "):
+        if normalized == _norm(key) or _norm(key) in normalized:
             return value
     return fallback or raw or "رقابت نامشخص"
 
