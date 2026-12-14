@@ -170,6 +170,15 @@ def process_stages(league,season,label,kind,state,report):
         value_hash=digest(sorted(stable,key=lambda x:str(x.get("id"))))
         if state["last_sent"].get(key,{}).get("fingerprint")==value_hash:
             log(report,key,"unchanged","نتایج مرحله نسبت به آخرین نسخه ارسالی تغییری نکرده است."); continue
+        if not state.get("bootstrap_completed") and key not in state["last_sent"]:
+            played_times=[event_datetime(event) for event in matches]
+            latest=max((item for item in played_times if item is not None),default=None)
+            grace_hours=int(os.getenv("BACKFILL_GRACE_HOURS","36"))
+            if latest is None or datetime.now(LOCAL_TZ)-latest > timedelta(hours=grace_hours):
+                state["last_sent"][key]={"fingerprint":value_hash,"baseline_at":datetime.now(LOCAL_TZ).isoformat()}
+                save_state(state); persist_state_to_github()
+                log(report,key,"baseline","مرحله پیش از فعال‌سازی ربات تمام شده؛ برای جلوگیری از ارسال انبوه، فقط به‌عنوان مبنا ثبت شد.",event_count=len(matches))
+                continue
         # Fetch detailed first-leg data only when a completed round actually needs a new poster.
         matches=core.enrich_knockout_events(league,stage,matches)
         for event in matches:
@@ -222,6 +231,7 @@ def main():
         except Exception as exc:
             message=f"{label}: {type(exc).__name__}: {exc}"
             report["errors"].append(message); log(report,f"competition:{league.get('id')}","error",message)
+    state["bootstrap_completed"] = True
     save_state(state); persist_state_to_github()
     (ARTIFACTS/"production_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     lines=["# Bzzoiro production run","",f"- Run: {report['run_at']}",f"- Timezone: {TZ_NAME}",
