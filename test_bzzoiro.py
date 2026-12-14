@@ -283,8 +283,9 @@ def score_pair(event: dict[str, Any]) -> tuple[int, int] | None:
 
 def team_id(event: dict[str, Any], side: str) -> str | None:
     value = event.get(f"{side}_team_id")
-    if value is None and isinstance(event.get(f"{side}_team"), dict):
-        value = event[f"{side}_team"].get("id") or event[f"{side}_team"].get("team_id")
+    team = event.get(f"{side}_team") or event.get(side)
+    if value is None and isinstance(team, dict):
+        value = team.get("id") or team.get("team_id")
     return str(value) if value is not None else None
 
 
