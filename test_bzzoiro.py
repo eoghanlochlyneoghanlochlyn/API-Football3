@@ -270,14 +270,30 @@ def split_message(text: str, limit: int = 3700) -> list[str]:
 def telegram_send(text: str) -> None:
     url = f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage"
     for chunk in split_message(text):
-        response = requests.post(url, json={
-            "chat_id": TG_CHAT,
-            "text": chunk,
-            "disable_web_page_preview": True,
-        }, timeout=30)
-        if response.status_code >= 400 or not response.json().get("ok"):
-            raise RuntimeError(f"Telegram send failed: HTTP {response.status_code} {response.text[:500]}")
-        time.sleep(0.35)
+        # Honor Telegram flood-control responses instead of aborting immediately.
+        for attempt in range(6):
+            response = requests.post(url, json={
+                "chat_id": TG_CHAT,
+                "text": chunk,
+                "disable_web_page_preview": True,
+            }, timeout=30)
+            try:
+                payload = response.json()
+            except ValueError:
+                payload = {}
+            if response.ok and payload.get("ok"):
+                break
+            retry_after = (payload.get("parameters") or {}).get("retry_after")
+            if response.status_code == 429 and retry_after is not None and attempt < 5:
+                wait_seconds = max(1, int(retry_after)) + 1
+                print(f"[TELEGRAM] Rate limited; waiting {wait_seconds}s before retry.")
+                time.sleep(wait_seconds)
+                continue
+            raise RuntimeError(
+                f"Telegram send failed: HTTP {response.status_code} {response.text[:500]}"
+            )
+        # Stay below Telegram's normal per-chat message rate.
+        time.sleep(1.1)
 
 
 def main() -> int:
@@ -310,13 +326,15 @@ def main() -> int:
                 "season_name": season.get("name"),
                 "stages": stage_list(season),
             }
+            # Record the resolved competition even if Telegram delivery later fails.
+            report["competitions"].append(entry)
             header = f"{label} | {season.get('name')} | league_id={league.get('id')} season_id={season.get('id')}"
             if kind in ("domestic-league", "uefa"):
                 standings = fetch_standings(league, season)
                 # Keep only derived validation metadata in the artifact; do not archive raw API payloads.
                 table = table_text(standings)
-                telegram_send(f"{header}\n\n{table}")
                 entry["standings_row_count"] = sum(len(rows) for _, rows in extract_rows(standings))
+                telegram_send(f"{header}\n\n{table}")
             else:
                 stage_summaries = []
                 for stage in stage_list(season):
@@ -337,7 +355,6 @@ def main() -> int:
                     else:
                         telegram_send(f"{label} | {season.get('name')}\n{stage.get('stage_name') or slug}\n\nNo events returned for this stage.")
                 entry["stage_results"] = stage_summaries
-            report["competitions"].append(entry)
         except Exception as exc:
             report["errors"].append(f"{label}: {type(exc).__name__}: {exc}")
             print(f"[ERROR] {label}: {exc}", file=sys.stderr)
@@ -379,7 +396,6 @@ def main() -> int:
                         "stage": slug,
                         "stage_name": stage.get("stage_name"),
                         "event_count": len(events),
-                        "events": events,
                     })
                     body = "\n".join(event_result(e) for e in events) if events else "No events returned for this stage."
                     telegram_send(f"{spec['name']} | {season.get('name')}\n{stage.get('stage_name') or slug}\n\n{body}")
