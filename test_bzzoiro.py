@@ -365,7 +365,7 @@ def main() -> int:
                         for poster in render_stage(label, str(season.get("name") or ""), str(stage.get("stage_name") or slug), events, output):
                             send_photo(poster, f"🏆 {label} | {stage.get('stage_name') or slug}", TG_TOKEN, TG_CHAT)
                 entry["stage_results"] = stage_summaries
-                entry["stage_posters_sent"] = sum(1 for stage in stage_summaries if stage["event_count"] > 0)
+                entry["stage_posters_sent"] = sum((stage["event_count"] + 9) // 10 for stage in stage_summaries if stage["event_count"] > 0)
         except Exception as exc:
             report["errors"].append(f"{label}: {type(exc).__name__}: {exc}")
             print(f"[ERROR] {label}: {exc}", file=sys.stderr)
@@ -420,6 +420,11 @@ def main() -> int:
                 )
                 if matching_entry is not None:
                     matching_entry["knockout_stages"] = stage_summaries
+                    matching_entry["knockout_posters_sent"] = sum(
+                        (stage["event_count"] + 9) // 10
+                        for stage in stage_summaries
+                        if stage["event_count"] > 0
+                    )
             except Exception as exc:
                 report["errors"].append(f"{spec['name']} knockout stages: {exc}")
     except Exception as exc:
