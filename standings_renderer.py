@@ -386,7 +386,8 @@ def render_stage(
             _paste_team_logo(image, away_logo, away_id, away_logo_x, y + 50, 62)
             _draw(draw, (home_text_x, y + 50), home[:28], 29, TEXT, True, "rm")
             _draw(draw, (away_text_x, y + 50), away[:28], 29, TEXT, True, "lm")
-            _draw(draw, (WIDTH // 2, y + 47), _event_score(event), 30, ACCENT, True)
+            # Keep home-away score digits LTR inside the RTL Persian poster.
+            _draw(draw, (WIDTH // 2, y + 47), _event_score(event), 30, ACCENT, True, direction="ltr")
             detail_parts = []
             if event.get("_leg_label"):
                 detail_parts.append(str(event["_leg_label"]))
