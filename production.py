@@ -84,8 +84,10 @@ def events_for_stage(league,season,stage):
 
 def send_if_changed(state,report,key,last_key,value_hash,metadata,posters,caption):
     existing=state["deliveries"].get(key)
-    if existing and existing.get("status")=="pending":
-        log(report,key,"pending","ارسال قبلی نامشخص مانده؛ برای جلوگیری از تکرار خودکار ارسال نشد.")
+    pending_keys=[k for k,v in state["deliveries"].items()
+                  if v.get("status")=="pending" and (k==last_key or k.startswith(last_key+":"))]
+    if (existing and existing.get("status")=="pending") or pending_keys:
+        log(report,key,"pending","ارسال قبلی نامشخص مانده؛ برای جلوگیری از تکرار خودکار ارسال نشد.",pending_keys=pending_keys)
         return
     previous=state["last_sent"].get(last_key,{})
     if previous.get("fingerprint")==value_hash:
