@@ -25,6 +25,18 @@
       "status": "sent",
       "type": "knockout_stage"
     },
+    "stage:41:2052:round-of-32:v2bc6af0da54e": {
+      "competition": "Spain Copa del Rey",
+      "fingerprint": "2bc6af0da54ee4756b4104344e784d7cd77e056ec94187de418134cecbbc5799",
+      "league_id": "41",
+      "match_count": 16,
+      "reserved_at": "2026-12-17T23:48:00.552767+00:00",
+      "season_id": 2052,
+      "stage": "round-of-32",
+      "stage_name": "Round of 32",
+      "status": "pending",
+      "type": "knockout_stage"
+    },
     "stage:44:2240:round-8:vbd249a884b73": {
       "competition": "France Coupe de France",
       "fingerprint": "bd249a884b73783b3b02b12d7bae87998a52af33551fc1696c2d32defc6a30ed",
