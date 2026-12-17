@@ -16,11 +16,13 @@
       "fingerprint": "b98b2c0366cbaea010dbcde3f91f115cadc5e5ee2bfafcc9b436a5dc9d0a7573",
       "league_id": "40",
       "match_count": 4,
+      "poster_count": 1,
       "reserved_at": "2026-12-17T23:47:51.728674+00:00",
       "season_id": 1092,
+      "sent_at": "2026-12-17T23:47:54.831825+00:00",
       "stage": "quarterfinals",
       "stage_name": "Quarterfinals",
-      "status": "pending",
+      "status": "sent",
       "type": "knockout_stage"
     },
     "stage:44:2240:round-8:vbd249a884b73": {
@@ -180,6 +182,10 @@
     "stage:39:1961:round-2": {
       "baseline_at": "2026-12-14T12:35:56.277448+03:30",
       "fingerprint": "2b87c4fe7d4cffc99ec0b2046de7f5668ae28ed245439800ea42c471a0ea54ff"
+    },
+    "stage:40:1092:quarterfinals": {
+      "fingerprint": "b98b2c0366cbaea010dbcde3f91f115cadc5e5ee2bfafcc9b436a5dc9d0a7573",
+      "sent_at": "2026-12-17T23:47:54.831825+00:00"
     },
     "stage:40:1092:round-2": {
       "baseline_at": "2026-12-14T12:36:01.905589+03:30",
