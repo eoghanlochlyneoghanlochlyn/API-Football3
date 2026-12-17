@@ -11,6 +11,18 @@
     "table:6:1311:2026-12-13": "complete"
   },
   "deliveries": {
+    "stage:40:1092:quarterfinals:vb98b2c0366cb": {
+      "competition": "England EFL Cup",
+      "fingerprint": "b98b2c0366cbaea010dbcde3f91f115cadc5e5ee2bfafcc9b436a5dc9d0a7573",
+      "league_id": "40",
+      "match_count": 4,
+      "reserved_at": "2026-12-17T23:47:51.728674+00:00",
+      "season_id": 1092,
+      "stage": "quarterfinals",
+      "stage_name": "Quarterfinals",
+      "status": "pending",
+      "type": "knockout_stage"
+    },
     "stage:44:2240:round-8:vbd249a884b73": {
       "competition": "France Coupe de France",
       "fingerprint": "bd249a884b73783b3b02b12d7bae87998a52af33551fc1696c2d32defc6a30ed",
