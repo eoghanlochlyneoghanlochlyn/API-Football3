@@ -178,6 +178,18 @@
       "sent_at": "2026-12-14T09:06:57.668217+00:00",
       "status": "sent",
       "type": "league_table"
+    },
+    "table:83:1606:2026-12-17:overall": {
+      "competition": "Conference League",
+      "fingerprint": "58ae483a58871e8c0989d5ca4ea1e015a9c82c1ed2cc4b91379fe04c4baced05",
+      "group": "Overall",
+      "league_id": "83",
+      "local_date": "2026-12-17",
+      "match_count": 18,
+      "reserved_at": "2026-12-17T23:48:42.131527+00:00",
+      "season_id": "1606",
+      "status": "pending",
+      "type": "league_table"
     }
   },
   "last_sent": {
