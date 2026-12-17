@@ -30,11 +30,13 @@
       "fingerprint": "2bc6af0da54ee4756b4104344e784d7cd77e056ec94187de418134cecbbc5799",
       "league_id": "41",
       "match_count": 16,
+      "poster_count": 2,
       "reserved_at": "2026-12-17T23:48:00.552767+00:00",
       "season_id": 2052,
+      "sent_at": "2026-12-17T23:48:05.435425+00:00",
       "stage": "round-of-32",
       "stage_name": "Round of 32",
-      "status": "pending",
+      "status": "sent",
       "type": "knockout_stage"
     },
     "stage:44:2240:round-8:vbd249a884b73": {
@@ -214,6 +216,10 @@
     "stage:41:2052:round-2": {
       "baseline_at": "2026-12-14T12:36:18.841751+03:30",
       "fingerprint": "5ece35a28b75980360a6271f21ecbb4e395cd001a2493aa043f647bb0855e7d0"
+    },
+    "stage:41:2052:round-of-32": {
+      "fingerprint": "2bc6af0da54ee4756b4104344e784d7cd77e056ec94187de418134cecbbc5799",
+      "sent_at": "2026-12-17T23:48:05.435425+00:00"
     },
     "stage:42:1155:round-of-64": {
       "baseline_at": "2026-12-14T12:36:31.862694+03:30",
