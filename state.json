@@ -126,6 +126,18 @@
       "status": "sent",
       "type": "league_table"
     },
+    "table:1:1058:2026-12-19:overall": {
+      "competition": "England top division",
+      "fingerprint": "937da9544273fc47283d16fb77d0d153db7c3da577f6d299f0b203c0caebcc66",
+      "group": "Overall",
+      "league_id": "1",
+      "local_date": "2026-12-19",
+      "match_count": 5,
+      "reserved_at": "2026-12-19T20:03:23.513790+00:00",
+      "season_id": "1058",
+      "status": "pending",
+      "type": "league_table"
+    },
     "table:3:1307:2026-12-13:overall": {
       "competition": "Spain top division",
       "fingerprint": "2296d1619acdfe9bb041cc455b230167ddb0f618e93f013e77d6787f17fa1943",
