@@ -239,6 +239,18 @@
       "status": "sent",
       "type": "league_table"
     },
+    "table:5:1091:2026-12-19:overall": {
+      "competition": "Germany top division",
+      "fingerprint": "37a2fd0120d16fc75a3a7adc894e9e8c85c8a90c6a50cd60d43fe82cf26b08da",
+      "group": "Overall",
+      "league_id": "5",
+      "local_date": "2026-12-19",
+      "match_count": 5,
+      "reserved_at": "2026-12-19T20:03:54.654037+00:00",
+      "season_id": "1091",
+      "status": "pending",
+      "type": "league_table"
+    },
     "table:6:1311:2026-12-13:overall": {
       "competition": "France top division",
       "fingerprint": "ba57ba297e8f604c5314bbf11c4a31ebbd26ad086de4c1d330dafbe28e845ad0",
