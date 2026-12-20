@@ -60,6 +60,18 @@
       "status": "sent",
       "type": "knockout_stage"
     },
+    "stage:44:2240:round-7:v0682c4710428": {
+      "competition": "France Coupe de France",
+      "fingerprint": "0682c47104288c5ac6b87e228953cbf8dce0c2686af9a7ddf68447c1b586c029",
+      "league_id": "44",
+      "match_count": 90,
+      "reserved_at": "2026-12-20T08:38:04.589289+00:00",
+      "season_id": 2240,
+      "stage": "round-7",
+      "stage_name": "Round 7",
+      "status": "pending",
+      "type": "knockout_stage"
+    },
     "stage:44:2240:round-8:v5878b0159717": {
       "competition": "France Coupe de France",
       "fingerprint": "5878b0159717187056a760fc6409dfff741cc39397bc6aff7b5f16b1f26b6bbd",
