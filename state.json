@@ -227,6 +227,18 @@
       "status": "sent",
       "type": "league_table"
     },
+    "table:4:1375:2026-12-19:overall": {
+      "competition": "Italy top division",
+      "fingerprint": "f19f46e4cbc3a03bd14a62181dd3a7c97910b3eed801d004e3155713ae96e372",
+      "group": "Overall",
+      "league_id": "4",
+      "local_date": "2026-12-19",
+      "match_count": 3,
+      "reserved_at": "2026-12-20T08:37:22.635853+00:00",
+      "season_id": "1375",
+      "status": "pending",
+      "type": "league_table"
+    },
     "table:5:1091:2026-12-13:overall": {
       "competition": "Germany top division",
       "fingerprint": "182284d1a88bcd2e4649da58f6fb54b2382049a2793d2a9610bceb3c36fcddea",
