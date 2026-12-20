@@ -293,9 +293,11 @@
       "league_id": "4",
       "local_date": "2026-12-20",
       "match_count": 5,
+      "poster_count": 1,
       "reserved_at": "2026-12-20T22:43:42.993513+00:00",
       "season_id": "1375",
-      "status": "pending",
+      "sent_at": "2026-12-20T22:43:46.115066+00:00",
+      "status": "sent",
       "type": "league_table"
     },
     "table:5:1091:2026-12-13:overall": {
@@ -439,8 +441,8 @@
       "sent_at": "2026-12-20T22:43:34.175253+00:00"
     },
     "table:4:1375:overall": {
-      "fingerprint": "f19f46e4cbc3a03bd14a62181dd3a7c97910b3eed801d004e3155713ae96e372",
-      "sent_at": "2026-12-20T08:37:26.235550+00:00"
+      "fingerprint": "f5e28eb48e2d7e7a079393c0df6713c81746c509913b8a478bb38223e7f7540e",
+      "sent_at": "2026-12-20T22:43:46.115066+00:00"
     },
     "table:5:1091:overall": {
       "fingerprint": "37a2fd0120d16fc75a3a7adc894e9e8c85c8a90c6a50cd60d43fe82cf26b08da",
