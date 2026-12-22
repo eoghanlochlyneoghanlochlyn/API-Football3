@@ -261,6 +261,18 @@
       "status": "sent",
       "type": "league_table"
     },
+    "table:3:1307:2026-12-21:overall": {
+      "competition": "Spain top division",
+      "fingerprint": "934e103e20ba8a502874e34f3587963bd00926c742825f623848edd2992f03c3",
+      "group": "Overall",
+      "league_id": "3",
+      "local_date": "2026-12-21",
+      "match_count": 1,
+      "reserved_at": "2026-12-22T01:14:20.938271+00:00",
+      "season_id": "1307",
+      "status": "pending",
+      "type": "league_table"
+    },
     "table:4:1375:2026-12-13:overall": {
       "competition": "Italy top division",
       "fingerprint": "ba5d179a478cc6ffb04b397924a000653780b3014bcfcf212b262396ee32f4ad",
