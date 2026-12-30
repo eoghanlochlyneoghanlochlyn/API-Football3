@@ -151,6 +151,18 @@
       "status": "sent",
       "type": "knockout_stage"
     },
+    "stage:44:2240:round-of-64:v7e4b30362750": {
+      "competition": "France Coupe de France",
+      "fingerprint": "7e4b30362750a3b9a0f185afb83533360d81f9ffb07d31ff895fd3c849d91924",
+      "league_id": "44",
+      "match_count": 33,
+      "reserved_at": "2026-12-30T07:00:15.682443+00:00",
+      "season_id": 2240,
+      "stage": "round-of-64",
+      "stage_name": "Round of 64",
+      "status": "pending",
+      "type": "knockout_stage"
+    },
     "stage:44:2240:round-of-64:va0e5defd743d": {
       "competition": "France Coupe de France",
       "fingerprint": "a0e5defd743d7de026d2e18e23c4c53c0ec2de71eaf5ad5632b784bffcb32d19",
