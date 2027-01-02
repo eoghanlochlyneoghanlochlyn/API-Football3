@@ -313,9 +313,11 @@
       "league_id": "1",
       "local_date": "2027-01-01",
       "match_count": 1,
+      "poster_count": 1,
       "reserved_at": "2027-01-02T01:27:47.122827+00:00",
       "season_id": "1058",
-      "status": "pending",
+      "sent_at": "2027-01-02T01:27:50.776624+00:00",
+      "status": "sent",
       "type": "league_table"
     },
     "table:3:1307:2026-12-13:overall": {
@@ -609,8 +611,8 @@
       "sent_at": "2026-12-30T07:00:25.567752+00:00"
     },
     "table:1:1058:overall": {
-      "fingerprint": "88d5149cdfb61c0395004f6d94f9c9b35ae4a2dee9d5a6a6471e9ddb9a05bb57",
-      "sent_at": "2026-12-31T01:50:51.896547+00:00"
+      "fingerprint": "193d97c8bda53437692f37bd8fe9da4b550e32f0feff33f29fd5533255b1dba0",
+      "sent_at": "2027-01-02T01:27:50.776624+00:00"
     },
     "table:3:1307:overall": {
       "fingerprint": "934e103e20ba8a502874e34f3587963bd00926c742825f623848edd2992f03c3",
